@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iterra lesson mock-up</title>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./site.css" />
+    <style>
+      /*
+       * VOICE: a storyteller who turns into a friendly teacher further down.
+       * IDEA: an illustrated essay; the figure is a live instrument pinned beside the text.
+       * PICTURE: a pinned canvas that zooms as you read (scroll story), plus hands-on widgets.
+       * COLOUR and TYPE: serif reading text on paper, Inter for widgets and UI.
+       * LAYOUT: one 66ch column left, sticky figure right; layers are a sticky segmented bar.
+       */
+      .lesson-head {
+        padding: calc(var(--space-10) + var(--space-4)) max(5vw, var(--space-4)) var(--space-6);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      .crumbs {
+        font-size: var(--text-sm);
+        color: var(--ink-soft);
+      }
+      .crumbs a {
+        color: var(--ink-soft);
+      }
+      .lesson-head h1 {
+        font-size: var(--text-3xl);
+        font-weight: 500;
+        font-variation-settings: 'opsz' 120;
+        margin-top: var(--space-3);
+      }
+      .lesson-head .dek {
+        margin-top: var(--space-4);
+        max-width: 54ch;
+        font-size: var(--text-lg);
+        color: var(--ink-soft);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-top: var(--space-5);
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 2rem;
+        padding: 0 var(--space-3);
+        border-radius: var(--radius-pill);
+        background: var(--paper-deep);
+        font-size: var(--text-sm);
+      }
+
+      /* Layer bar: four layers, ticks show what you have finished. */
+      .layers {
+        position: sticky;
+        top: 5.25rem;
+        z-index: 10;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 max(5vw, var(--space-4));
+      }
+      .layers ol {
+        display: inline-flex;
+        gap: var(--space-1);
+        list-style: none;
+        margin: 0;
+        padding: var(--space-1);
+        border-radius: var(--radius-pill);
+        background: var(--surface);
+        backdrop-filter: blur(var(--surface-blur));
+        -webkit-backdrop-filter: blur(var(--surface-blur));
+        box-shadow: var(--shadow-panel);
+        overflow-x: auto;
+        max-width: 100%;
+      }
+      .layers a {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 2.5rem;
+        padding: 0 var(--space-4);
+        border-radius: var(--radius-pill);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: var(--text-sm);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .layers a[aria-current='true'] {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .layers svg {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .story {
+        display: grid;
+        grid-template-columns: minmax(0, 66ch) minmax(0, 1fr);
+        gap: clamp(var(--space-6), 5vw, var(--space-9));
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: var(--space-6) max(5vw, var(--space-4)) var(--space-9);
+      }
+      .prose {
+        font-family: var(--font-display);
+        font-size: 1.1875rem;
+        line-height: var(--leading-serif);
+        font-variation-settings: 'opsz' 18;
+      }
+      .prose section > * + *,
+      .prose .step > * + * {
+        margin-top: 1.1em;
+      }
+      .prose section > .widget {
+        margin-block: var(--space-6);
+      }
+      .prose h2 {
+        font-size: var(--text-2xl);
+        font-weight: 520;
+        margin-top: var(--space-8);
+        font-variation-settings: 'opsz' 72;
+      }
+      .prose h2:first-child {
+        margin-top: var(--space-4);
+      }
+      .prose .step {
+        padding-block: 12vh;
+      }
+      .prose .step:first-of-type {
+        padding-top: var(--space-4);
+      }
+      .term {
+        border-bottom: 1.5px dotted var(--accent);
+        cursor: help;
+        position: relative;
+      }
+      .term:hover::after,
+      .term:focus::after {
+        content: attr(data-def);
+        position: absolute;
+        left: 0;
+        top: calc(100% + 6px);
+        width: 30ch;
+        padding: var(--space-3);
+        border-radius: var(--radius-control);
+        background: var(--surface-solid);
+        color: var(--ink);
+        box-shadow: var(--shadow-lift);
+        font: 400 var(--text-sm) / 1.45 var(--font-body);
+        z-index: 5;
+      }
+      .pin {
+        position: sticky;
+        top: 9.5rem;
+        align-self: start;
+      }
+      .pin figure {
+        margin: 0;
+      }
+      .pin .frame {
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: var(--radius-figure);
+        overflow: hidden;
+        box-shadow: var(--shadow-lift);
+        background: var(--paper-deep);
+      }
+      .pin canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .pin figcaption {
+        margin-top: var(--space-3);
+        font-size: var(--text-sm);
+        color: var(--ink-soft);
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-4);
+      }
+      .zoomtag {
+        position: absolute;
+        left: var(--space-3);
+        bottom: var(--space-3);
+        padding: var(--space-1) var(--space-3);
+        border-radius: var(--radius-pill);
+        background: var(--surface);
+        backdrop-filter: blur(10px);
+        font: 600 var(--text-xs) / 1.6 var(--font-body);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Widgets are UI, so they speak Inter. */
+      .widget {
+        font-family: var(--font-body);
+        font-size: var(--text-base);
+        line-height: var(--leading-body);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-panel);
+        background: var(--surface-solid);
+        padding: var(--space-5);
+      }
+      .widget h3 {
+        font: 600 var(--text-base) / 1.3 var(--font-body);
+      }
+      .widget .cap {
+        color: var(--ink-soft);
+        font-size: var(--text-sm);
+        margin-top: var(--space-1);
+      }
+      .iter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        align-items: end;
+        margin-top: var(--space-4);
+      }
+      label.f {
+        display: grid;
+        gap: var(--space-1);
+        font-size: var(--text-sm);
+        font-weight: 550;
+      }
+      input.num {
+        width: 7rem;
+        min-height: 2.75rem;
+        padding: 0 var(--space-3);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--line-strong);
+        background: var(--paper);
+        color: var(--ink);
+        font: 500 1rem var(--font-body);
+        font-variant-numeric: tabular-nums;
+      }
+      .orbit {
+        margin: var(--space-4) 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: var(--space-1);
+        font-variant-numeric: tabular-nums;
+      }
+      .orbit li {
+        display: grid;
+        grid-template-columns: 3rem minmax(0, 1fr) auto;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-control);
+        background: var(--paper);
+      }
+      .orbit .n {
+        color: var(--ink-soft);
+      }
+      .orbit .esc {
+        color: var(--danger);
+        font-weight: 600;
+      }
+      .quiz fieldset {
+        border: 0;
+        padding: 0;
+        margin: var(--space-4) 0 0;
+      }
+      .quiz legend {
+        font-weight: 600;
+        margin-bottom: var(--space-3);
+      }
+      .opt {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        min-height: 2.75rem;
+        padding: 0 var(--space-4);
+        border-radius: var(--radius-control);
+        border: 1px solid var(--line);
+        margin-top: var(--space-2);
+        cursor: pointer;
+      }
+      .opt.right {
+        border-color: var(--teal);
+        background: color-mix(in oklch, var(--teal) 10%, var(--paper));
+      }
+      .explain {
+        margin-top: var(--space-3);
+        color: var(--teal-text);
+        font-size: var(--text-sm);
+      }
+
+      .history {
+        display: grid;
+        grid-template-columns: 9rem minmax(0, 1fr);
+        gap: var(--space-5);
+        align-items: start;
+      }
+      .portrait {
+        aspect-ratio: 4 / 5;
+        border-radius: var(--radius-panel);
+        overflow: hidden;
+      }
+      .portrait canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .credit {
+        font: 400 var(--text-xs) / 1.4 var(--font-body);
+        color: var(--ink-soft);
+        margin-top: var(--space-2);
+      }
+
+      .ad {
+        margin: var(--space-8) 0 0;
+        font-family: var(--font-body);
+      }
+      .ad .label {
+        font-size: var(--text-xs);
+        color: var(--ink-soft);
+      }
+      .ad .slot {
+        margin-top: var(--space-1);
+        width: min(100%, 728px);
+        height: 90px;
+        border-radius: var(--radius-control);
+        border: 1px dashed var(--line-strong);
+        display: grid;
+        place-items: center;
+        color: var(--ink-soft);
+        font-size: var(--text-sm);
+      }
+      .next {
+        margin-top: var(--space-7);
+        display: flex;
+        gap: var(--space-3);
+        flex-wrap: wrap;
+        font-family: var(--font-body);
+      }
+
+      @media (max-width: 960px) {
+        .story {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .pin {
+          position: sticky;
+          top: 8.5rem;
+          order: -1;
+          z-index: 2;
+          width: 100%;
+          background: var(--paper);
+          padding-bottom: var(--space-3);
+          box-shadow: 0 var(--space-4) var(--space-4) var(--paper);
+        }
+        .pin .frame {
+          aspect-ratio: 16 / 9;
+          max-height: 32vh;
+          width: 100%;
+        }
+        .pin figcaption {
+          display: none;
+        }
+        .prose .step {
+          padding-block: var(--space-6) 20vh;
+        }
+        .layers {
+          top: 4.25rem;
+        }
+        .layers ol {
+          display: flex;
+        }
+        .history {
+          grid-template-columns: 6rem minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="./home.html" aria-label="Iterra home"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>Iterra</a>
+      <nav aria-label="Main">
+        <ul class="nav">
+          <li><a href="./lesson.html" aria-current="page">Learn</a></li>
+          <li><a href="./sandbox.html">Sandbox</a></li>
+          <li><a href="#">Pro</a></li>
+          <li><a href="#">Support</a></li>
+        </ul>
+      </nav>
+      <button class="icon-btn" type="button" aria-label="Switch light or dark theme" onclick="iterraToggleTheme()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+    </header>
+
+    <main id="main">
+      <div class="lesson-head">
+        <p class="crumbs"><a href="#">Learn</a> / Intermediate</p>
+        <h1>The Mandelbrot set</h1>
+        <p class="dek">One rule, repeated forever, draws the most famous shape in mathematics.</p>
+        <div class="meta">
+          <span class="chip">3 minutes to see it</span>
+          <span class="chip">Uses complex numbers</span>
+        </div>
+      </div>
+
+      <nav class="layers" aria-label="Lesson layers">
+        <ol>
+          <li>
+            <a href="#see" aria-current="true"
+              ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Finished"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>See it</a
+            >
+          </li>
+          <li><a href="#understand">Understand it</a></li>
+          <li><a href="#deeper">Go deeper</a></li>
+          <li><a href="#history">History</a></li>
+        </ol>
+      </nav>
+
+      <div class="story">
+        <article class="prose">
+          <section id="see" aria-labelledby="see-h">
+            <h2 id="see-h">See it</h2>
+            <div class="step" data-view="0">
+              <p>
+                Look at this black shape. A heart with a ball on top, a little like a beetle seen from above. From far away, that is all it is.
+              </p>
+            </div>
+            <div class="step" data-view="1">
+              <p>
+                Now look at the edge. It is not a line. It frays into tendrils and curls, and every curl is fringed with smaller curls. Mathematicians
+                call this <span class="term" tabindex="0" data-def="Looking similar at different zoom levels: the parts echo the whole.">self-similarity</span>.
+              </p>
+            </div>
+            <div class="step" data-view="2">
+              <p>
+                Keep going. In a valley between the heart and the ball, the curls become seahorse tails. The edge never smooths out, no matter how close
+                you get. You could zoom for a lifetime and never reach the end.
+              </p>
+            </div>
+            <div class="step" data-view="3">
+              <p>
+                And here, about seventy times smaller than where we began, is the beetle again: a perfect tiny copy of the whole set, wrapped in its own
+                curls.
+              </p>
+              <p><a href="./sandbox.html">Try it yourself: find another copy in the sandbox.</a></p>
+            </div>
+          </section>
+
+          <section id="understand" aria-labelledby="und-h">
+            <h2 id="und-h">Understand it</h2>
+            <p>
+              Pick a number <em>c</em>. Start at zero, square it, add <em>c</em>, and repeat. If the numbers stay small forever, <em>c</em> is in the
+              set and we paint it dark. If they run off towards infinity, <em>c</em> is outside, and the colour shows how fast it escaped.
+            </p>
+            <div class="widget" role="group" aria-labelledby="pi-h">
+              <h3 id="pi-h">Iterate a point by hand</h3>
+              <p class="cap">Each row is one step: the last value squared, plus c. Press Next and watch it stay or escape.</p>
+              <div class="iter-row">
+                <label class="f">c, real part<input class="num" value="1" inputmode="decimal" /></label>
+                <label class="f">c, imaginary part<input class="num" value="0" inputmode="decimal" /></label>
+                <button class="btn btn-primary" type="button">Next step</button>
+                <button class="btn btn-quiet" type="button">Start over</button>
+              </div>
+              <ol class="orbit" aria-live="polite">
+                <li><span class="n">z₁</span><span>0² + 1 = 1</span><span></span></li>
+                <li><span class="n">z₂</span><span>1² + 1 = 2</span><span></span></li>
+                <li><span class="n">z₃</span><span>2² + 1 = 5</span><span class="esc">Escaped</span></li>
+              </ol>
+            </div>
+            <p>
+              Do that for every pixel on the screen, and the picture draws itself. That is the whole secret: one rule, run millions of times.
+            </p>
+            <div class="widget quiz">
+              <h3>Check your intuition</h3>
+              <p class="cap">Three questions. No scores, just explanations.</p>
+              <fieldset>
+                <legend>1 of 3. Is c = −1 in the Mandelbrot set?</legend>
+                <label class="opt right"><input type="radio" name="q1" checked /> Yes</label>
+                <label class="opt"><input type="radio" name="q1" /> No</label>
+                <p class="explain">Right. 0, −1, 0, −1… The values bounce between two numbers forever and never escape.</p>
+              </fieldset>
+            </div>
+          </section>
+
+          <section id="deeper" aria-labelledby="deep-h">
+            <h2 id="deep-h">Go deeper</h2>
+            <p>
+              Formally, the Mandelbrot set is the set of complex parameters <em>c</em> for which the orbit of 0 under <em>f</em><sub>c</sub>(<em>z</em>) =
+              <em>z</em>² + <em>c</em> stays bounded. Once |<em>z</em><sub>n</sub>| exceeds 2 it is guaranteed to escape, which is why 2 is the classic
+              escape radius.
+            </p>
+            <p>
+              The smooth colours come from the normalised iteration count <em>ν</em> = <em>n</em> + 1 − log₂ log |<em>z</em><sub>n</sub>|, which removes
+              the bands you would see with whole numbers. Its boundary has Hausdorff dimension exactly 2, proved by Mitsuhiro Shishikura in 1998.
+            </p>
+          </section>
+
+          <section id="history" aria-labelledby="his-h">
+            <h2 id="his-h">History</h2>
+            <div class="history">
+              <div>
+                <div class="portrait"><canvas id="portrait" role="img" aria-label="Fractal-art silhouette portrait of Benoit Mandelbrot, made of tiny points."></canvas></div>
+                <p class="credit">Stylised silhouette. No public-domain photo exists.</p>
+              </div>
+              <div>
+                <p>
+                  In 1980, at IBM’s research centre in New York, Benoit Mandelbrot printed the set for the first time on a line printer, all
+                  asterisks and specks. He thought the specks were dirt on the paper. They were baby copies of the set.
+                </p>
+              </div>
+            </div>
+            <aside class="ad" aria-label="Advertisement">
+              <p class="label">Advertisement</p>
+              <div class="slot">One static ad, only here, never for Pro</div>
+            </aside>
+            <div class="next">
+              <a class="btn btn-primary" href="#">Next lesson: Julia sets</a>
+              <a class="btn btn-quiet" href="./sandbox.html">Open in sandbox</a>
+            </div>
+          </section>
+        </article>
+
+        <aside class="pin" aria-label="Figure">
+          <figure>
+            <div class="frame">
+              <canvas id="fig" role="img" aria-label="The Mandelbrot set, zooming in as you scroll."></canvas>
+              <span class="zoomtag" id="zt">Zoom ×1</span>
+            </div>
+            <figcaption><span id="figcap">The whole set, from far away.</span><a href="./sandbox.html">Open in sandbox</a></figcaption>
+          </figure>
+        </aside>
+      </div>
+    </main>
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><g id="mark-g"></g></symbol></svg>
+    <script src="./fractal.js"></script>
+    <script>
+      {
+        fetch('./mark.svg')
+          .then((r) => r.text())
+          .then((s) => {
+            const d = new DOMParser().parseFromString(s, 'image/svg+xml');
+            const g = document.getElementById('mark-g');
+            for (const n of d.documentElement.children) g.appendChild(document.importNode(n, true));
+          });
+        const VIEWS = [
+          { center: [-0.6, 0], zoom: 1.05, cap: 'The whole set, from far away.' },
+          { center: [-0.75, 0.1], zoom: 5, cap: 'The edge frays into curls.' },
+          { center: [-0.7436, 0.1318], zoom: 120, cap: 'Seahorse Valley.' },
+          { center: [-1.7549, 0], zoom: 70, cap: 'A tiny copy of the whole set.' },
+        ];
+        const fig = createFractal(document.getElementById('fig'), { mode: 'mandelbrot', iter: 700, animate: 'none', ...VIEWS[0] });
+        const zt = document.getElementById('zt');
+        const cap = document.getElementById('figcap');
+        const show = (i) => {
+          const v = VIEWS[i];
+          fig.set({ center: v.center, zoom: v.zoom });
+          zt.textContent = 'Zoom ×' + Math.round(v.zoom).toLocaleString('en');
+          cap.textContent = v.cap;
+        };
+        // The current step is the last one whose top has passed the middle of the screen.
+        const steps = [...document.querySelectorAll('.step')];
+        let cur = -1;
+        const onScroll = () => {
+          let i = 0;
+          for (const s of steps) if (s.getBoundingClientRect().top < innerHeight * 0.55) i = +s.dataset.view;
+          if (i !== cur) show((cur = i));
+        };
+        addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        // Portrait mock: stippled silhouette (the real one comes from make-portrait.ts).
+        const pc = document.getElementById('portrait');
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const W = (pc.width = pc.clientWidth * dpr), H = (pc.height = pc.clientHeight * dpr);
+        const g = pc.getContext('2d');
+        let seed = 3;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const inside = (x, y) => {
+          const hx = (x - 0.5) / 0.2, hy = (y - 0.36) / 0.25;
+          const head = hx * hx + hy * hy < 1;
+          const sx = (x - 0.5) / 0.46, sy = (y - 1.05) / 0.36;
+          return head || sx * sx + sy * sy < 1;
+        };
+        const cols = ['#0f5c63', '#55218c', '#d9a93a'];
+        for (let i = 0; i < 9000; i++) {
+          const x = rnd(), y = rnd();
+          const on = inside(x, y);
+          if (!on && rnd() > 0.04) continue;
+          g.fillStyle = cols[Math.floor(rnd() * 3)];
+          g.globalAlpha = on ? 0.85 : 0.35;
+          g.beginPath();
+          g.arc(x * W, y * H, (on ? 1.3 : 0.9) * dpr, 0, 7);
+          g.fill();
+        }
+      }
+    </script>
+  </body>
+</html>

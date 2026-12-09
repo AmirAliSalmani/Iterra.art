@@ -1,0 +1,266 @@
+// Mock-up renderer: a single WebGL2 fragment shader for Mandelbrot and Julia
+// sets with the Iterra jewel palette. The production engine (packages/engine)
+// replaces this; the look and motion rules are the same.
+//   createFractal(canvas, opts) -> { set(patch), destroy() }
+// Rules from the brief: <= 30 fps, pause when hidden or off-screen, a still
+// frame under prefers-reduced-motion, no colour cycling.
+(function () {
+  const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+  const FS = `#version 300 es
+precision highp float;
+uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot; uniform int u_mode, u_iter, u_dark, u_var;
+out vec4 o;
+vec3 pal(float t, bool dark){
+  // jewel: paper -> deep teal -> violet -> gold -> paper (OKLab-ish stops, linear here)
+  vec3 a = dark ? vec3(.09,.075,.12) : vec3(.985,.972,.945);
+  vec3 b = vec3(.03,.36,.40);
+  vec3 c = vec3(.33,.13,.55);
+  vec3 d = vec3(.89,.67,.24);
+  vec3 e = dark ? vec3(.98,.95,.88) : vec3(.99,.97,.92);
+  t = fract(t);
+  if (t < .25) return mix(a,b,smoothstep(0.,.25,t));
+  if (t < .5) return mix(b,c,smoothstep(.25,.5,t));
+  if (t < .75) return mix(c,d,smoothstep(.5,.75,t));
+  return mix(d,e,smoothstep(.75,1.,t));
+}
+vec3 shade(vec2 px){
+  vec2 q = (px - .5*u_res) * u_scale;
+  float cs = cos(u_rot), sn = sin(u_rot);
+  q = vec2(cs*q.x - sn*q.y, sn*q.x + cs*q.y) + u_center;
+  vec2 z = u_mode == 1 ? q : vec2(0.);
+  vec2 c = u_mode == 1 ? u_c : q;
+  float n = 0.; float m2 = 0.;
+  for (int i = 0; i < 2000; i++) {
+    if (i >= u_iter) break;
+    if (u_var == 1) z = abs(z); else if (u_var == 2) z.y = -z.y;
+    z = vec2(z.x*z.x - z.y*z.y, 2.*z.x*z.y) + c;
+    m2 = dot(z,z);
+    if (m2 > 65536.) break;
+    n += 1.;
+  }
+  bool dark = u_dark == 1;
+  if (n >= float(u_iter)) return dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26);
+  float s = n + 1. - log2(log2(m2) * .5);
+  float t = log(1. + max(s, 0.)) * .34;
+  // fade the far exterior into the page so the set floats on paper
+  float edge = smoothstep(0., 9., s);
+  return mix(dark ? vec3(.09,.075,.12) : vec3(.985,.972,.945), pal(t + .02, dark), edge);
+}
+void main(){
+  vec2 f = gl_FragCoord.xy;
+  vec3 col = (shade(f + vec2(-.25,-.25)) + shade(f + vec2(.25,.25))) * .5;
+  o = vec4(col, 1.);
+}`;
+
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isDark = () => document.documentElement.classList.contains('dark');
+
+  // Still images share one hidden WebGL context and are copied into 2D canvases,
+  // so a page full of thumbnails never runs out of GPU contexts (browsers cap them near 16).
+  let shared = null;
+  function createFractal(canvas, opts) {
+    if (!opts.animate || opts.animate === 'none') return createStill(canvas, opts);
+    return createLive(canvas, canvas, opts);
+  }
+  function createStill(target, opts) {
+    if (!shared) {
+      const c = document.createElement('canvas');
+      shared = createLive(c, null, { animate: 'none' });
+    }
+    const st = Object.assign({ mode: 'julia', c: [-0.79, 0.15], center: [0, 0], zoom: 1, rot: 0, iter: 300, variant: 'mandelbrot' }, opts);
+    const ctx = target.getContext('2d');
+    const paint = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(target.clientWidth * dpr));
+      const h = Math.max(1, Math.round(target.clientHeight * dpr));
+      if (target.width !== w || target.height !== h) {
+        target.width = w;
+        target.height = h;
+      }
+      shared.renderTo(st, w, h);
+      ctx.drawImage(shared.canvas, 0, 0);
+    };
+    const ro = new ResizeObserver(paint);
+    ro.observe(target);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    paint();
+    return {
+      set(patch) {
+        Object.assign(st, patch);
+        paint();
+      },
+      follow() {},
+      draw: paint,
+      destroy() {
+        ro.disconnect();
+      },
+    };
+  }
+  function createLive(canvas, observed, opts) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: !observed });
+    const st = Object.assign(
+      { mode: 'julia', c: [-0.79, 0.15], center: [0, 0], zoom: 1, rot: 0, iter: 300, animate: 'none', fps: 30, resolution: 1 },
+      opts,
+    );
+    if (!gl) {
+      canvas.replaceWith(Object.assign(document.createElement('div'), { className: canvas.className, textContent: '' }));
+      return { set() {}, destroy() {} };
+    }
+    const sh = (t, s) => {
+      const x = gl.createShader(t);
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x));
+      return x;
+    };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {};
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var']) U[n] = gl.getUniformLocation(pr, n);
+
+    let target = st.c.slice();
+    let vel = [0, 0];
+    let visible = true;
+    let raf = 0;
+    let last = 0;
+    let t0 = performance.now();
+
+    function size() {
+      if (st.resolution === 0) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2) * st.resolution;
+      const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+    function draw(time) {
+      size();
+      const w = canvas.width;
+      const h = canvas.height;
+      let zoom = st.zoom;
+      let rot = st.rot;
+      if (st.animate === 'drift' && !reduced()) {
+        const k = (time - t0) / 1000;
+        zoom = st.zoom * Math.exp(0.35 * Math.sin(k * 0.05));
+        rot = st.rot + Math.sin(k * 0.03) * 0.12;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.uniform2f(U.u_res, w, h);
+      gl.uniform2f(U.u_center, st.center[0], st.center[1]);
+      gl.uniform2f(U.u_c, st.c[0], st.c[1]);
+      gl.uniform1f(U.u_scale, 4 / (zoom * Math.min(w, h)));
+      gl.uniform1f(U.u_rot, rot);
+      gl.uniform1i(U.u_mode, st.mode === 'julia' ? 1 : 0);
+      gl.uniform1i(U.u_iter, st.iter);
+      gl.uniform1i(U.u_dark, isDark() ? 1 : 0);
+      gl.uniform1i(U.u_var, st.variant === 'burningShip' ? 1 : st.variant === 'tricorn' ? 2 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function loop(time) {
+      raf = 0;
+      if (!visible || document.hidden) return;
+      if (time - last >= 1000 / st.fps - 1) {
+        // critically damped spring toward the pointer target (about 1.5 s)
+        const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
+        const w = 4.2;
+        for (let i = 0; i < 2; i++) {
+          const a = w * w * (target[i] - st.c[i]) - 2 * w * vel[i];
+          vel[i] += a * dt;
+          st.c[i] += vel[i] * dt;
+        }
+        last = time;
+        draw(time);
+      }
+      if (st.animate !== 'none' && !reduced()) raf = requestAnimationFrame(loop);
+    }
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+    const io = new IntersectionObserver((e) => {
+      visible = e[0].isIntersecting;
+      if (visible) kick();
+    });
+    if (observed) io.observe(canvas);
+    const onVis = () => kick();
+    document.addEventListener('visibilitychange', onVis);
+    const ro = new ResizeObserver(() => {
+      size();
+      draw(performance.now());
+    });
+    if (observed) {
+      ro.observe(canvas);
+      new MutationObserver(() => draw(performance.now())).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      draw(performance.now());
+      kick();
+    }
+    return {
+      canvas,
+      renderTo(s, w, h) {
+        Object.assign(st, s);
+        canvas.width = w;
+        canvas.height = h;
+        st.resolution = 0;
+        draw(performance.now());
+      },
+      set(patch) {
+        if (patch.target) {
+          target = patch.target;
+          delete patch.target;
+          if (reduced()) st.c = target.slice();
+        }
+        Object.assign(st, patch);
+        draw(performance.now());
+        kick();
+      },
+      follow(tx, ty) {
+        // pointer -> c on the circle 0.7885·e^{iθ}, radius 0.75–0.8 by height
+        const th = tx * Math.PI * 2;
+        const r = 0.75 + 0.05 * ty;
+        target = [r * Math.cos(th), r * Math.sin(th)];
+        if (reduced()) {
+          st.c = target.slice();
+          draw(performance.now());
+        }
+        kick();
+      },
+      draw: () => draw(performance.now()),
+      destroy() {
+        cancelAnimationFrame(raf);
+        io.disconnect();
+        ro.disconnect();
+        document.removeEventListener('visibilitychange', onVis);
+      },
+    };
+  }
+
+  // Theme: stored choice or the device.
+  const stored = (() => {
+    try {
+      return localStorage.getItem('iterra.theme');
+    } catch {
+      return null;
+    }
+  })();
+  const sysDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', stored ? stored === 'dark' : sysDark);
+  window.iterraToggleTheme = () => {
+    const d = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', d);
+    try {
+      localStorage.setItem('iterra.theme', d ? 'dark' : 'light');
+    } catch {}
+  };
+  window.createFractal = createFractal;
+})();

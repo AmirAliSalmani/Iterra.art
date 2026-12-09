@@ -1,0 +1,184 @@
+/*
+ * Iterra design tokens.
+ * One source of truth for colour, type, space, radius, shadow and motion.
+ * Every text/background pair named in tokens.test.ts is checked for WCAG 2.2 AA.
+ * Values are plain oklch() so the test can verify them.
+ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-opsz.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-opsz-italic.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-opsz.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Metric-matched fallbacks keep layout shift near zero while the fonts swap in. */
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 104%;
+  ascent-override: 92%;
+  descent-override: 24%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Colour — light (default). Warm paper, violet ink, gold light. */
+  --paper: oklch(0.985 0.008 85);
+  --paper-deep: oklch(0.955 0.012 85);
+  --surface-solid: oklch(0.995 0.004 85);
+  --ink: oklch(0.22 0.025 300);
+  --ink-soft: oklch(0.45 0.025 300);
+  --accent: oklch(0.42 0.17 300);
+  --accent-hover: oklch(0.36 0.17 300);
+  --on-accent: oklch(0.99 0.005 85);
+  --gold: oklch(0.78 0.13 85);
+  --on-gold: oklch(0.22 0.025 300);
+  --teal: oklch(0.45 0.08 200);
+  --teal-text: oklch(0.42 0.08 200);
+  --danger: oklch(0.5 0.17 25);
+  --line: oklch(0.9 0.012 85);
+  --line-strong: oklch(0.6 0.025 300);
+  --focus: oklch(0.5 0.2 300);
+
+  /* Glass panels float over live fractals. */
+  --surface: oklch(0.995 0.004 85 / 0.78);
+  --surface-blur: 18px;
+  --scrim: oklch(0.985 0.008 85 / 0.72);
+
+  /* Type. Fraunces for headings (optical size on), Inter for everything else. */
+  --font-display: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  --font-math: 'KaTeX_Main', 'Fraunces', serif;
+  /* Major-third scale (1.25) for UI; display steps are fluid. */
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.441rem);
+  --text-3xl: clamp(2.2rem, 1.6rem + 2.6vw, 3.815rem);
+  --text-display: clamp(3rem, 1.8rem + 6vw, 7.45rem);
+  --leading-tight: 1.05;
+  --leading-snug: 1.25;
+  --leading-body: 1.6;
+  --leading-serif: 1.7;
+  --measure: 66ch;
+
+  /* Space: 4-pt grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+
+  /* Radius follows hierarchy: controls are tight, panels softer, figures round. */
+  --radius-control: 0.5rem;
+  --radius-panel: 1rem;
+  --radius-figure: 1.5rem;
+  --radius-pill: 999px;
+
+  /* Shadows are tinted with ink, never grey. */
+  --shadow-panel:
+    0 1px 0 oklch(1 0 0 / 0.7) inset, 0 12px 40px -12px oklch(0.3 0.08 300 / 0.22), 0 2px 6px oklch(0.3 0.08 300 / 0.06);
+  --shadow-lift: 0 18px 60px -20px oklch(0.3 0.1 300 / 0.35);
+
+  /* Motion: slow, eased, never bouncy. */
+  --dur-fast: 0.18s;
+  --dur-base: 0.35s;
+  --dur-slow: 1.2s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Colour — dark. A night sky for deep zooms; gold stays the light source. */
+  --paper: oklch(0.17 0.018 300);
+  --paper-deep: oklch(0.14 0.018 300);
+  --surface-solid: oklch(0.22 0.022 300);
+  --ink: oklch(0.95 0.01 85);
+  --ink-soft: oklch(0.78 0.015 85);
+  --accent: oklch(0.78 0.12 300);
+  --accent-hover: oklch(0.84 0.1 300);
+  --on-accent: oklch(0.18 0.02 300);
+  --gold: oklch(0.82 0.13 85);
+  --on-gold: oklch(0.18 0.02 300);
+  --teal: oklch(0.7 0.09 195);
+  --teal-text: oklch(0.8 0.09 195);
+  --danger: oklch(0.75 0.14 25);
+  --line: oklch(0.3 0.02 300);
+  --line-strong: oklch(0.58 0.02 300);
+  --focus: oklch(0.8 0.13 300);
+
+  --surface: oklch(0.22 0.022 300 / 0.74);
+  --scrim: oklch(0.17 0.018 300 / 0.7);
+
+  --shadow-panel: 0 1px 0 oklch(1 0 0 / 0.06) inset, 0 16px 48px -12px oklch(0 0 0 / 0.55);
+  --shadow-lift: 0 18px 60px -20px oklch(0 0 0 / 0.7);
+}
+
+/* Tailwind 4 theme bridge: utilities read the live custom properties. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-teal: var(--teal);
+  --color-teal-text: var(--teal-text);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+  --radius-figure: var(--radius-figure);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-lift: var(--shadow-lift);
+  --ease-calm: var(--ease);
+}

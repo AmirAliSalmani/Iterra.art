@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iterra design review</title>
+    <meta
+      name="claude:search"
+      content="A design review board for Iterra, a fractal learning site. It shows the colour tokens, type and spiral logo, then live mock-ups of the home page, a lesson page and the sandbox at desktop and phone sizes, each one clickable. Warm off-white pages with jewel-toned live fractals, violet buttons and gold highlights."
+    />
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./site.css" />
+    <style>
+      /*
+       * VOICE: a calm studio review board: the work, with just enough words to judge it.
+       * IDEA: a pin-up wall; each screen hangs at real proportions with its phone twin.
+       * PICTURE: the live mock-ups themselves, framed.
+       * COLOUR and TYPE: the Iterra tokens as specified; Fraunces titles, Inter notes.
+       * LAYOUT: tokens strip first, then one band per page: desktop frame left, phone right.
+       */
+      main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: var(--space-8) max(4vw, var(--space-4)) var(--space-9);
+      }
+      .intro {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-5);
+        align-items: center;
+      }
+      .intro svg {
+        width: 5rem;
+        height: 5rem;
+        color: var(--accent);
+      }
+      h1 {
+        font-size: var(--text-3xl);
+        font-weight: 500;
+        font-variation-settings: 'opsz' 120;
+      }
+      .lede {
+        margin-top: var(--space-3);
+        max-width: 62ch;
+        color: var(--ink-soft);
+        font-size: var(--text-lg);
+      }
+      .ask {
+        margin-top: var(--space-6);
+        padding: var(--space-5);
+        border-radius: var(--radius-panel);
+        background: color-mix(in oklch, var(--gold) 20%, var(--paper));
+        max-width: 78ch;
+      }
+      .ask strong {
+        display: block;
+        font-size: var(--text-lg);
+        font-family: var(--font-display);
+        font-weight: 560;
+      }
+      .ask ul {
+        margin: var(--space-2) 0 0;
+        padding-left: 1.2em;
+      }
+      h2 {
+        font-size: var(--text-2xl);
+        font-weight: 520;
+        margin-top: var(--space-9);
+      }
+      h2 + p {
+        margin-top: var(--space-2);
+        color: var(--ink-soft);
+        max-width: 66ch;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: var(--space-3);
+        margin-top: var(--space-5);
+      }
+      .sw {
+        border-radius: var(--radius-panel);
+        border: 1px solid var(--line);
+        overflow: hidden;
+        background: var(--surface-solid);
+        font-size: var(--text-sm);
+      }
+      .sw i {
+        display: block;
+        height: 4.5rem;
+      }
+      .sw div {
+        padding: var(--space-2) var(--space-3) var(--space-3);
+      }
+      .sw b {
+        display: block;
+      }
+      .sw span {
+        color: var(--ink-soft);
+        font-size: var(--text-xs);
+      }
+      .type {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-6);
+        margin-top: var(--space-5);
+      }
+      .type .big {
+        font-family: var(--font-display);
+        font-size: var(--text-3xl);
+        font-variation-settings: 'opsz' 144;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .type .body {
+        font-size: var(--text-lg);
+      }
+      .type small {
+        display: block;
+        color: var(--ink-soft);
+        margin-top: var(--space-2);
+      }
+      .screens {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: var(--space-6);
+        margin-top: var(--space-5);
+        align-items: start;
+      }
+      .desk,
+      .phone {
+        position: relative;
+        border-radius: var(--radius-panel);
+        overflow: hidden;
+        box-shadow: var(--shadow-lift);
+        border: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .desk {
+        aspect-ratio: 16 / 10;
+      }
+      .phone {
+        aspect-ratio: 390 / 844;
+        border-radius: 2rem;
+        border: 6px solid var(--ink);
+      }
+      .desk iframe,
+      .phone iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border: 0;
+        transform-origin: 0 0;
+      }
+      .desk iframe {
+        width: 1440px;
+        height: 900px;
+      }
+      .phone iframe {
+        width: 390px;
+        height: 844px;
+      }
+      .open {
+        display: flex;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+        margin-top: var(--space-3);
+        font-size: var(--text-sm);
+      }
+      .notes {
+        margin-top: var(--space-4);
+        max-width: 78ch;
+        padding-left: 1.2em;
+        color: var(--ink);
+      }
+      .notes li + li {
+        margin-top: var(--space-1);
+      }
+      @media (max-width: 860px) {
+        .screens,
+        .type {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .phone {
+          max-width: 260px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
+        <div>
+          <h1>Iterra design review</h1>
+          <p class="lede">The look for v1: tokens, logo and live mock-ups of the home page, a lesson and the sandbox, on desktop and phone. Every fractal here is drawn live in your browser.</p>
+        </div>
+      </div>
+      <div class="ask">
+        <strong>What I need from you</strong>
+        Approve the look, or tell me what to change. Useful things to react to:
+        <ul>
+          <li>The hero: does the live Julia set (move your pointer over it) feel like Iterra?</li>
+          <li>The balance of warm paper, violet buttons and gold highlights, in light and dark.</li>
+          <li>The spiral mark, traced from real Mandelbrot dynamics near Seahorse Valley.</li>
+        </ul>
+      </div>
+
+      <h2>Colour</h2>
+      <p>Warm paper, violet ink for actions, gold as the light. Every text pair is checked in code for at least 4.5:1 contrast in both themes.</p>
+      <div class="swatches" id="sw"></div>
+
+      <h2>Type and mark</h2>
+      <p>Fraunces for headings with optical sizing on, Inter for everything you read or touch. Both are self-hosted.</p>
+      <div class="type">
+        <div>
+          <p class="big">Zoom into infinity</p>
+          <small>Fraunces, optical size 144, weight 480</small>
+        </div>
+        <div>
+          <p class="body">Pick a number c. Start at zero, square it, add c, and repeat. If the numbers stay small forever, c is in the set.</p>
+          <small>Inter, 20 px, line height 1.5</small>
+        </div>
+      </div>
+
+      <h2>Home</h2>
+      <p>Opens on a live Julia set that follows the pointer, then the Daily Dive, lesson paths and a quiet Pro line.</p>
+      <div class="screens">
+        <div>
+          <div class="desk"><iframe src="./home.html" title="Home page, desktop" loading="lazy"></iframe></div>
+          <p class="open"><a href="./home.html">Open the home page full size</a></p>
+        </div>
+        <div class="phone"><iframe src="./home.html" title="Home page, phone" loading="lazy"></iframe></div>
+      </div>
+
+      <h2>Lesson</h2>
+      <p>One column of story with a pinned live figure that zooms as you read. Four layers on one page; the single ad slot sits at the very end.</p>
+      <div class="screens">
+        <div>
+          <div class="desk"><iframe src="./lesson.html" title="Lesson page, desktop" loading="lazy"></iframe></div>
+          <p class="open"><a href="./lesson.html">Open the lesson full size</a> Scroll it to watch the figure zoom.</p>
+        </div>
+        <div class="phone"><iframe src="./lesson.html" title="Lesson page, phone" loading="lazy"></iframe></div>
+      </div>
+
+      <h2>Sandbox</h2>
+      <p>The fractal fills the screen. Controls sit on a glass tray at the right (a bottom drawer on phones) and fade after three seconds of stillness.</p>
+      <div class="screens">
+        <div>
+          <div class="desk"><iframe src="./sandbox.html" title="Sandbox, desktop" loading="lazy"></iframe></div>
+          <p class="open"><a href="./sandbox.html">Open the sandbox full size</a> Try the power slider: the formula updates live.</p>
+        </div>
+        <div class="phone"><iframe src="./sandbox.html" title="Sandbox, phone" loading="lazy"></iframe></div>
+      </div>
+      <ul class="notes">
+        <li>Mock-ups use a simplified renderer. The real engine adds deep zoom, smoother colour and the geometric fractals drawn properly.</li>
+        <li>Text, dates and progress ticks are sample content.</li>
+      </ul>
+    </main>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><g id="mark-g"></g></symbol></svg>
+    <script src="./fractal.js"></script>
+    <script>
+      {
+        fetch('./mark.svg')
+          .then((r) => r.text())
+          .then((s) => {
+            const d = new DOMParser().parseFromString(s, 'image/svg+xml');
+            const g = document.getElementById('mark-g');
+            for (const n of d.documentElement.children) g.appendChild(document.importNode(n, true));
+          });
+        const S = [
+          ['Paper', '--paper', 'Page background'],
+          ['Ink', '--ink', 'Text'],
+          ['Violet', '--accent', 'Buttons and links'],
+          ['Gold', '--gold', 'Highlights, Pro'],
+          ['Teal', '--teal', 'Jewel tone, success'],
+          ['Paper deep', '--paper-deep', 'Quiet fills'],
+        ];
+        document.getElementById('sw').innerHTML = S.map(
+          ([n, v, u]) => `<div class="sw"><i style="background:var(${v})"></i><div><b>${n}</b><span>${u}</span></div></div>`,
+        ).join('');
+        // Scale each framed page to its box.
+        const fit = () => {
+          for (const f of document.querySelectorAll('.desk iframe, .phone iframe')) {
+            const box = f.parentElement;
+            f.style.transform = `scale(${box.clientWidth / parseFloat(getComputedStyle(f).width)})`;
+          }
+        };
+        new ResizeObserver(fit).observe(document.body);
+        fit();
+      }
+    </script>
+  </body>
+</html>
