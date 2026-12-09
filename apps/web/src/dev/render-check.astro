@@ -1,7 +1,7 @@
 ---
 /**
  * Test-only page (injected when ITERRA_DEV_PAGES=1; never in production builds).
- * /dev/render-check?backend=webgl2|cpu&preset=<golden case>&w=256&h=256
+ * /dev/render-check?backend=webgpu|webgl2|cpu&preset=<golden case>&w=256&h=256
  * Renders the preset with the chosen backend and with the CPU kernel, exposes
  * window.__pixels and window.__cpuPixels, and sets body[data-status].
  */
@@ -23,6 +23,7 @@
       import { renderEscapeRGBA } from '@iterra/engine/render/cpu/escape-kernel';
       import { createCpuRenderer } from '@iterra/engine/render/cpu/cpu-renderer';
       import { createWebGL2Renderer } from '@iterra/engine/render/webgl2/escape-renderer';
+      import { createWebGPURenderer } from '@iterra/engine/render/webgpu/escape-renderer';
       import type { EscapeRenderer } from '@iterra/engine/render/types';
 
       declare global {
@@ -50,7 +51,13 @@
         canvas.height = h;
         const vp = viewToViewport(spec.view, w, h);
         const renderer: EscapeRenderer | null =
-          backend === 'cpu' ? createCpuRenderer(canvas) : backend === 'webgl2' ? createWebGL2Renderer(canvas) : null;
+          backend === 'cpu'
+            ? createCpuRenderer(canvas)
+            : backend === 'webgl2'
+              ? createWebGL2Renderer(canvas)
+              : backend === 'webgpu'
+                ? await createWebGPURenderer(canvas)
+                : null;
         if (!renderer) throw new Error(`${backend} is unavailable here`);
         const stats = await renderer.render(spec, vp, { quality: 'full', precision: 'f32' });
         window.__pixels = await renderer.readPixels();

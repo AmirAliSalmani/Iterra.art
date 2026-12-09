@@ -111,7 +111,7 @@ export function samplePalette(stops: readonly PaletteStop[], t: number): RGB {
 }
 
 /** RGBA lookup table for GPU textures: entry i is the palette at i / size. */
-export function paletteLUT(stops: readonly PaletteStop[], size = 1024): Uint8Array {
+export function paletteLUT(stops: readonly PaletteStop[], size = 1024): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(size * 4);
   for (let i = 0; i < size; i++) {
     const [r, g, b] = samplePalette(stops, i / size);

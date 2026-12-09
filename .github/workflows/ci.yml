@@ -94,7 +94,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       # Headless WebGPU: Chromium is launched with --enable-unsafe-webgpu
-      # --use-angle=swiftshader --enable-features=Vulkan (playwright.config.ts).
+      # --use-angle=vulkan --use-vulkan=swiftshader --enable-features=Vulkan (playwright.config.ts).
       # WebGPU specs fail loudly when no adapter is available; never skip them.
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4

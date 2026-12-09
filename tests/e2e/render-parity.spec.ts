@@ -47,16 +47,20 @@ function mismatch(a: Buffer, b: Buffer): number {
 }
 
 test.describe('render parity with the CPU reference', () => {
-  for (const preset of CASES) {
-    test(`WebGL2 ${preset}: at most 2 % of pixels differ`, async ({ page }) => {
-      const [gpu, cpu] = await frames(page, 'webgl2', preset);
-      expect(gpu.length).toBe(SIZE * SIZE * 4);
-      const share = mismatch(gpu, cpu);
-      test.info().annotations.push({ type: 'mismatch', description: `${(share * 100).toFixed(2)} %` });
-      console.log(`${preset}: ${(share * 100).toFixed(2)} % of pixels differ`);
-      expect(share).toBeLessThanOrEqual(0.02);
-    });
-  }
+  for (const [backend, label] of [
+    ['webgl2', 'WebGL2'],
+    ['webgpu', 'WebGPU'],
+  ] as const)
+    for (const preset of CASES) {
+      test(`${label} ${preset}: at most 2 % of pixels differ`, async ({ page }) => {
+        const [gpu, cpu] = await frames(page, backend, preset);
+        expect(gpu.length).toBe(SIZE * SIZE * 4);
+        const share = mismatch(gpu, cpu);
+        test.info().annotations.push({ type: 'mismatch', description: `${(share * 100).toFixed(2)} %` });
+        console.log(`${label} ${preset}: ${(share * 100).toFixed(2)} % of pixels differ`);
+        expect(share).toBeLessThanOrEqual(0.02);
+      });
+    }
 
   test('the CPU renderer in real workers matches the kernel exactly', async ({ page }) => {
     const [workers, kernel] = await frames(page, 'cpu', 'tricorn');

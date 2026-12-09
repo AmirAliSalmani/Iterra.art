@@ -16,8 +16,11 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: {
           args: [
+            // Software GPU for both APIs: ANGLE (WebGL2) and Dawn (WebGPU) on SwiftShader's Vulkan.
+            // ANGLE's own swiftshader backend breaks WebGPU canvas presentation in headless Chromium.
             '--enable-unsafe-webgpu',
-            '--use-angle=swiftshader',
+            '--use-angle=vulkan',
+            '--use-vulkan=swiftshader',
             '--enable-features=Vulkan',
             '--ignore-gpu-blocklist',
           ],

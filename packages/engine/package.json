@@ -19,6 +19,7 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/pngjs": "^6.0.5",
+    "@webgpu/types": "^0.1.74",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"
   }
