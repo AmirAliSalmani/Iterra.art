@@ -1,13 +1,14 @@
 /**
  * WebGL2 escape-time renderer (f32 tier). One draw of a full-screen triangle per
- * frame; 'preview' draws at half resolution into a texture and upscales it.
+ * frame. Resolutions other than 1 render an off-screen frame and resample it onto
+ * the canvas; `rows` limits both draws with a scissor so tiles leave other rows alone.
  * Returns null when WebGL2 or the shaders are unavailable, so callers fall back.
  */
 import type { EscapeSpec } from '@iterra/shared';
 import { paletteLUT } from '../../core/palette.ts';
 import type { Viewport } from '../../core/viewport.ts';
 import { PALETTE_SIZE } from '../cpu/escape-kernel.ts';
-import type { EscapeRenderer, RenderOptions, RenderStats } from '../types.ts';
+import { internalFrame, resolutionOf, type EscapeRenderer, type RenderOptions, type RenderStats } from '../types.ts';
 import { escapeUniforms } from '../uniforms.ts';
 import { BLIT_FS, ESCAPE_FS, FULLSCREEN_VS } from './shaders.ts';
 
@@ -102,9 +103,15 @@ export function createWebGL2Renderer(
   const vao = gl.createVertexArray();
   const paletteTex = gl.createTexture();
   let paletteKey = '';
-  let previewTex: WebGLTexture | null = null;
-  let previewFbo: WebGLFramebuffer | null = null;
-  let previewSize = [0, 0];
+  let frameTex: WebGLTexture | null = null;
+  let frameFbo: WebGLFramebuffer | null = null;
+  let frameSize = [0, 0];
+  const B = {
+    src: gl.getUniformLocation(blit, 'u_src'),
+    res: gl.getUniformLocation(blit, 'u_res'),
+    srcRes: gl.getUniformLocation(blit, 'u_srcRes'),
+    ratio: gl.getUniformLocation(blit, 'u_ratio'),
+  };
   let lost = false;
 
   const onLost = (e: Event) => {
@@ -143,21 +150,28 @@ export function createWebGL2Renderer(
     paletteKey = key;
   }
 
-  function previewTarget(w: number, h: number): WebGLFramebuffer | null {
-    if (previewSize[0] !== w || previewSize[1] !== h || !previewFbo) {
-      gl.deleteTexture(previewTex);
-      gl.deleteFramebuffer(previewFbo);
-      previewTex = gl.createTexture();
+  /** The off-screen internal frame for resolutions other than 1 (kept between tiles). */
+  function frameTarget(w: number, h: number): WebGLFramebuffer | null {
+    if (frameSize[0] !== w || frameSize[1] !== h || !frameFbo) {
+      gl.deleteTexture(frameTex);
+      gl.deleteFramebuffer(frameFbo);
+      frameTex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, previewTex);
+      gl.bindTexture(gl.TEXTURE_2D, frameTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       texParams();
-      previewFbo = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, previewFbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, previewTex, 0);
-      previewSize = [w, h];
+      frameFbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frameFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, frameTex, 0);
+      frameSize = [w, h];
     }
-    return previewFbo;
+    return frameFbo;
+  }
+
+  /** Limits drawing to rows [a, b) counted from the top of a target h rows tall. */
+  function scissorRows(w: number, h: number, a: number, b: number): void {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, h - b, w, b - a);
   }
 
   function drawEscape(spec: EscapeSpec, vp: Viewport): void {
@@ -197,29 +211,35 @@ export function createWebGL2Renderer(
         canvas.width = vp.widthPx;
         canvas.height = vp.heightPx;
       }
-      let pixels = vp.widthPx * vp.heightPx;
-      if (o.quality === 'preview') {
-        const hvp: Viewport = {
-          ...vp,
-          widthPx: Math.ceil(vp.widthPx / 2),
-          heightPx: Math.ceil(vp.heightPx / 2),
-          scale: vp.scale * 2,
-        };
-        pixels = hvp.widthPx * hvp.heightPx;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, previewTarget(hvp.widthPx, hvp.heightPx));
-        drawEscape(spec, hvp);
+      const res = resolutionOf(o);
+      const w = vp.widthPx;
+      const h = vp.heightPx;
+      const a = Math.max(0, Math.min(h, o.rows?.[0] ?? 0));
+      const b = Math.max(a, Math.min(h, o.rows?.[1] ?? h));
+      const { iw, ih, ivp, ia, ib } = internalFrame(vp, res, [a, b]);
+      if (res === 1) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        scissorRows(w, h, a, b);
+        drawEscape(spec, vp);
+      } else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frameTarget(iw, ih));
+        scissorRows(iw, ih, ia, ib);
+        drawEscape(spec, ivp);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        scissorRows(w, h, a, b);
         gl.useProgram(blit);
         gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, previewTex);
-        gl.uniform1i(gl.getUniformLocation(blit, 'u_src'), 1);
-        gl.uniform2f(gl.getUniformLocation(blit, 'u_res'), vp.widthPx, vp.heightPx);
-        gl.viewport(0, 0, vp.widthPx, vp.heightPx);
+        gl.bindTexture(gl.TEXTURE_2D, frameTex);
+        gl.uniform1i(B.src, 1);
+        gl.uniform2f(B.res, w, h);
+        gl.uniform2f(B.srcRes, iw, ih);
+        gl.uniform1f(B.ratio, res);
+        gl.viewport(0, 0, w, h);
+        gl.bindVertexArray(vao);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-      } else {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        drawEscape(spec, vp);
       }
+      gl.disable(gl.SCISSOR_TEST);
+      const pixels = iw * (ib - ia);
       await gpuDone(gl, o.signal);
       return { backend: 'webgl2', precision: 'f32', ms: performance.now() - t0, pixels };
     },
@@ -247,8 +267,8 @@ export function createWebGL2Renderer(
       gl.deleteProgram(escape);
       gl.deleteProgram(blit);
       gl.deleteTexture(paletteTex);
-      gl.deleteTexture(previewTex);
-      gl.deleteFramebuffer(previewFbo);
+      gl.deleteTexture(frameTex);
+      gl.deleteFramebuffer(frameFbo);
       gl.deleteVertexArray(vao);
     },
   };

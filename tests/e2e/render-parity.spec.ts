@@ -16,22 +16,32 @@ declare global {
   interface Window {
     __pixels?: Uint8ClampedArray;
     __cpuPixels?: Uint8ClampedArray;
+    __pixelsWhole?: Uint8ClampedArray;
+    __pixelsPartial?: Uint8ClampedArray;
   }
 }
 
-async function frames(page: Page, backend: string, preset: string): Promise<[Buffer, Buffer]> {
-  await page.goto(`/dev/render-check?backend=${backend}&preset=${preset}&w=${SIZE}&h=${SIZE}`);
+type Frame = '__pixels' | '__cpuPixels' | '__pixelsWhole' | '__pixelsPartial';
+
+async function frames(
+  page: Page,
+  backend: string,
+  preset: string,
+  extra = '',
+  keys: [Frame, Frame] = ['__pixels', '__cpuPixels'],
+): Promise<[Buffer, Buffer]> {
+  await page.goto(`/dev/render-check?backend=${backend}&preset=${preset}&w=${SIZE}&h=${SIZE}${extra}`);
   const body = page.locator('body');
   await expect(body).toHaveAttribute('data-status', /^(done|error.*)$/, { timeout: 90_000 });
   expect(await body.getAttribute('data-status')).toBe('done');
-  const [a, b] = await page.evaluate(() => {
+  const [a, b] = await page.evaluate((names) => {
     const b64 = (x: Uint8ClampedArray) => {
       let s = '';
       for (let i = 0; i < x.length; i += 0x8000) s += String.fromCharCode(...x.subarray(i, i + 0x8000));
       return btoa(s);
     };
-    return [b64(window.__pixels!), b64(window.__cpuPixels!)];
-  });
+    return [b64(window[names[0]]!), b64(window[names[1]]!)];
+  }, keys);
   return [Buffer.from(a, 'base64'), Buffer.from(b, 'base64')];
 }
 
@@ -61,6 +71,28 @@ test.describe('render parity with the CPU reference', () => {
         expect(share).toBeLessThanOrEqual(0.02);
       });
     }
+
+  for (const [backend, label] of [
+    ['webgl2', 'WebGL2'],
+    ['webgpu', 'WebGPU'],
+  ] as const) {
+    for (const res of ['0.25', '2'])
+      test(`${label} at resolution ${res} matches the CPU`, async ({ page }) => {
+        const [gpu, cpu] = await frames(page, backend, 'trap-de', `&res=${res}`);
+        const share = mismatch(gpu, cpu);
+        console.log(`${label} res ${res}: ${(share * 100).toFixed(2)} % of pixels differ`);
+        expect(share).toBeLessThanOrEqual(0.02);
+      });
+
+    test(`${label} row tiles repaint every row and stitch exactly`, async ({ page }) => {
+      const [tiled, whole] = await frames(page, backend, 'banded-rotated', '&tiles=3', ['__pixels', '__pixelsWhole']);
+      expect(mismatch(tiled, whole)).toBe(0);
+      const [partial] = await frames(page, backend, 'banded-rotated', '&tiles=3', ['__pixelsPartial', '__pixelsWhole']);
+      const third = Math.floor(SIZE / 3) * SIZE * 4;
+      expect(mismatch(partial.subarray(third), whole.subarray(third))).toBe(0);
+      expect(mismatch(partial.subarray(0, third), whole.subarray(0, third))).toBeGreaterThan(0.5);
+    });
+  }
 
   test('the CPU renderer in real workers matches the kernel exactly', async ({ page }) => {
     const [workers, kernel] = await frames(page, 'cpu', 'tricorn');

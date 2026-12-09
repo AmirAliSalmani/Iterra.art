@@ -117,11 +117,22 @@ fn lut(t: f32) -> vec3f {
   return vec4f(col, 1.0);
 }`;
 
-/** Preview upscale: each half-resolution texel fills a 2×2 block (same rule as the CPU's upscale2x). */
+/**
+ * Resamples the internal frame onto the present texture, mirroring the CPU's
+ * resample(): ratio < 1 repeats each sample over a block, ratio 2 averages 2×2.
+ */
 export const BLIT_WGSL = /* wgsl */ `
 @group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> ratio: vec4f; // x = samples per pixel
 ${FULLSCREEN}
+fn at(p: vec2i) -> vec4f {
+  return textureLoad(src, clamp(p, vec2i(0), vec2i(textureDimensions(src)) - 1), 0);
+}
 @fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-  let last = vec2i(textureDimensions(src)) - 1;
-  return textureLoad(src, min(vec2i(floor(pos.xy * 0.5)), last), 0);
+  let px = vec2i(floor(pos.xy));
+  if (ratio.x > 1.5) {
+    let b = px * 2;
+    return (at(b) + at(b + vec2i(1, 0)) + at(b + vec2i(0, 1)) + at(b + vec2i(1, 1))) * 0.25;
+  }
+  return at(vec2i(floor(vec2f(px) * ratio.x)));
 }`;

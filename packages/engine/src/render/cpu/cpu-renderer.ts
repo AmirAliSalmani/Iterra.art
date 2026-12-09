@@ -6,7 +6,14 @@
  */
 import type { EscapeSpec } from '@iterra/shared';
 import type { Viewport } from '../../core/viewport.ts';
-import type { EscapeRenderer, RenderOptions, RenderStats } from '../types.ts';
+import {
+  internalFrame,
+  resolutionOf,
+  type EscapeRenderer,
+  type RenderOptions,
+  type RenderStats,
+  type Resolution,
+} from '../types.ts';
 import type { BandReply, BandRequest } from './escape.worker.ts';
 
 export interface WorkerLike {
@@ -32,6 +39,8 @@ interface Run {
   spec: EscapeSpec;
   vp: Viewport;
   frame: Uint8ClampedArray<ArrayBuffer>;
+  /** Internal row stored at frame offset 0. */
+  rowOffset: number;
   queue: [number, number][];
   pending: number;
   resolve: () => void;
@@ -75,7 +84,7 @@ export function createCpuRenderer(
   function onReply(w: WorkerLike, reply: BandReply): void {
     idle.push(w);
     if (run && reply.id === run.id) {
-      run.frame.set(reply.pixels, reply.rowStart * run.vp.widthPx * 4);
+      run.frame.set(reply.pixels, (reply.rowStart - run.rowOffset) * run.vp.widthPx * 4);
       run.pending--;
       if (run.pending === 0 && run.queue.length === 0) {
         const done = run;
@@ -93,12 +102,13 @@ export function createCpuRenderer(
     r.reject(abortError());
   }
 
-  function draw(frame: Uint8ClampedArray<ArrayBuffer>, w: number, h: number): void {
+  let img: ImageData | null = null;
+  function draw(w: number, h: number, a: number, b: number): void {
     ctx ??= target.getContext('2d') as Ctx2D | null;
     if (!ctx) return;
-    const img = ctx.createImageData(w, h);
-    img.data.set(frame);
-    ctx.putImageData(img, 0, 0);
+    if (!img || img.width !== w || img.height !== h) img = ctx.createImageData(w, h);
+    img.data.set(last);
+    ctx.putImageData(img, 0, 0, 0, a, w, b - a);
   }
 
   return {
@@ -108,20 +118,20 @@ export function createCpuRenderer(
       cancel();
       if (o.signal?.aborted) throw abortError();
       const t0 = performance.now();
-      const preview = o.quality === 'preview';
-      const rvp: Viewport = preview
-        ? { ...vp, widthPx: Math.ceil(vp.widthPx / 2), heightPx: Math.ceil(vp.heightPx / 2), scale: vp.scale * 2 }
-        : vp;
+      const res = resolutionOf(o);
+      const a = Math.max(0, Math.min(vp.heightPx, o.rows?.[0] ?? 0));
+      const b = Math.max(a, Math.min(vp.heightPx, o.rows?.[1] ?? vp.heightPx));
+      const { iw, ih, ivp, ia, ib } = internalFrame(vp, res, [a, b]);
       pool();
       const queue: [number, number][] = [];
-      for (let r = 0; r < rvp.heightPx; r += bandRows) queue.push([r, Math.min(rvp.heightPx, r + bandRows)]);
-      const frame = new Uint8ClampedArray(rvp.widthPx * rvp.heightPx * 4);
+      for (let r = ia; r < ib; r += bandRows) queue.push([r, Math.min(ib, r + bandRows)]);
+      const frame = new Uint8ClampedArray(iw * (ib - ia) * 4);
+      const id = nextId++;
       const onAbort = () => {
         if (run?.id === id) cancel();
       };
-      const id = nextId++;
       const finished = new Promise<void>((resolve, reject) => {
-        run = { id, spec, vp: rvp, frame, queue, pending: 0, resolve, reject };
+        run = { id, spec, vp: ivp, frame, rowOffset: ia, queue, pending: 0, resolve, reject };
       });
       o.signal?.addEventListener('abort', onAbort, { once: true });
       dispatch();
@@ -130,13 +140,14 @@ export function createCpuRenderer(
       } finally {
         o.signal?.removeEventListener('abort', onAbort);
       }
-      last = preview ? upscale2x(frame, rvp.widthPx, rvp.heightPx, vp.widthPx, vp.heightPx) : frame;
-      draw(last, vp.widthPx, vp.heightPx);
+      if (last.length !== vp.widthPx * vp.heightPx * 4) last = new Uint8ClampedArray(vp.widthPx * vp.heightPx * 4);
+      resample(frame, iw, ih, ia, res, last, vp.widthPx, a, b);
+      draw(vp.widthPx, vp.heightPx, a, b);
       return {
         backend: 'cpu',
         precision: o.precision === 'perturbation' ? 'df64' : o.precision,
         ms: performance.now() - t0,
-        pixels: rvp.widthPx * rvp.heightPx,
+        pixels: iw * (ib - ia),
       };
     },
 
@@ -160,20 +171,40 @@ export function createCpuRenderer(
   };
 }
 
-/** Nearest-neighbour upscale of a (sw×sh) frame to (dw×dh), each source pixel filling a 2×2 block. */
-export function upscale2x(
+/**
+ * Writes viewport rows [a, b) of `dst` (width w) from an internal frame holding internal
+ * rows from `ia` (width iw, full height ih) at resolution r: blocks for r < 1, a copy
+ * for r = 1, and a rounded 2×2 average for r = 2.
+ */
+export function resample(
   src: Uint8ClampedArray,
-  sw: number,
-  sh: number,
-  dw: number,
-  dh: number,
-): Uint8ClampedArray<ArrayBuffer> {
-  const out = new Uint8ClampedArray(dw * dh * 4);
-  const view = new Uint32Array(out.buffer);
-  const sv = new Uint32Array(src.buffer, src.byteOffset, sw * sh);
-  for (let y = 0; y < dh; y++) {
-    const sy = Math.min(sh - 1, y >> 1) * sw;
-    for (let x = 0; x < dw; x++) view[y * dw + x] = sv[sy + Math.min(sw - 1, x >> 1)]!;
+  iw: number,
+  ih: number,
+  ia: number,
+  r: Resolution,
+  dst: Uint8ClampedArray,
+  w: number,
+  a: number,
+  b: number,
+): void {
+  if (r === 2) {
+    for (let y = a; y < b; y++) {
+      const r0 = (2 * y - ia) * iw * 4;
+      const r1 = r0 + iw * 4;
+      for (let x = 0; x < w; x++) {
+        const s = 8 * x;
+        const d = (y * w + x) * 4;
+        for (let ch = 0; ch < 4; ch++)
+          dst[d + ch] =
+            (src[r0 + s + ch]! + src[r0 + s + 4 + ch]! + src[r1 + s + ch]! + src[r1 + s + 4 + ch]! + 2) >> 2;
+      }
+    }
+    return;
   }
-  return out;
+  const sv = new Uint32Array(src.buffer, src.byteOffset, src.length >> 2);
+  const dv = new Uint32Array(dst.buffer, dst.byteOffset, dst.length >> 2);
+  for (let y = a; y < b; y++) {
+    const sy = (Math.min(ih - 1, Math.floor(y * r)) - ia) * iw;
+    for (let x = 0; x < w; x++) dv[y * w + x] = sv[sy + Math.min(iw - 1, Math.floor(x * r))]!;
+  }
 }

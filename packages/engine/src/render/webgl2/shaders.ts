@@ -125,10 +125,29 @@ void main() {
   outColor = vec4(col, 1.0);
 }`;
 
-/** Nearest-neighbour upscale of the half-resolution preview texture. */
+/**
+ * Resamples the internal frame onto the canvas, mirroring the CPU's resample():
+ * ratio < 1 repeats each sample over a block, ratio 2 averages a 2×2 group.
+ * Rows are counted from the top in both textures.
+ */
 export const BLIT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D u_src;
-uniform vec2 u_res;
+uniform vec2 u_res;     // canvas size
+uniform vec2 u_srcRes;  // internal frame size
+uniform float u_ratio;
 out vec4 outColor;
-void main() { outColor = texture(u_src, gl_FragCoord.xy / u_res); }`;
+vec4 at(ivec2 topLeft) {
+  ivec2 s = ivec2(u_srcRes);
+  ivec2 p = clamp(topLeft, ivec2(0), s - 1);
+  return texelFetch(u_src, ivec2(p.x, s.y - 1 - p.y), 0);
+}
+void main() {
+  ivec2 px = ivec2(int(gl_FragCoord.x), int(u_res.y - gl_FragCoord.y));
+  if (u_ratio > 1.5) {
+    ivec2 b = px * 2;
+    outColor = (at(b) + at(b + ivec2(1, 0)) + at(b + ivec2(0, 1)) + at(b + ivec2(1, 1))) * 0.25;
+  } else {
+    outColor = at(ivec2(floor(vec2(px) * u_ratio)));
+  }
+}`;

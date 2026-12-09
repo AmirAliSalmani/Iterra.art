@@ -138,7 +138,8 @@ const GeometricInput = z.object({
 const InputSchema = z.discriminatedUnion('family', [EscapeInput, GeometricInput]);
 
 /** Zoom is ≥ 0.001; deep values (1e500 and beyond) stay exact as strings. */
-function zoomLog10(zoom: string): number {
+/** log10 of a decimal zoom string without converting it to a double, so 1e500 works. */
+export function zoomLog10(zoom: string): number {
   const [mant = '0', exp = '0'] = zoom.toLowerCase().split('e');
   return Math.log10(Number(mant)) + Number(exp);
 }

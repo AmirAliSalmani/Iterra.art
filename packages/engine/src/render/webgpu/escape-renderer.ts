@@ -1,15 +1,16 @@
 /// <reference types="@webgpu/types" />
 /**
  * WebGPU escape-time renderer (f32 tier). Each frame renders into an rgba8unorm
- * "present" texture (directly, or via a half-resolution frame + 2×2 blit for
- * 'preview'), which is copied to the canvas and kept for readPixels.
+ * "present" texture (directly at resolution 1, otherwise via an internal frame
+ * that is resampled), which is copied to the canvas and kept for readPixels.
+ * `rows` limits every pass with a scissor so tiles leave other rows alone.
  * Resolves null when there is no adapter, device or valid pipeline.
  */
 import type { EscapeSpec } from '@iterra/shared';
 import { paletteLUT } from '../../core/palette.ts';
 import type { Viewport } from '../../core/viewport.ts';
 import { PALETTE_SIZE } from '../cpu/escape-kernel.ts';
-import type { EscapeRenderer, RenderOptions, RenderStats } from '../types.ts';
+import { internalFrame, resolutionOf, type EscapeRenderer, type RenderOptions, type RenderStats } from '../types.ts';
 import { escapeUniforms } from '../uniforms.ts';
 import { BLIT_WGSL, ESCAPE_WGSL } from './shaders.ts';
 import { packEscapeUniforms, UNIFORM_BYTES } from './uniform-layout.ts';
@@ -86,7 +87,8 @@ export async function createWebGPURenderer(
   });
   let paletteKey = '';
   let present: GPUTexture | null = null;
-  let half: GPUTexture | null = null;
+  let frame: GPUTexture | null = null;
+  const ratioBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   let escapeGroup: GPUBindGroup | null = null;
 
   const target = (old: GPUTexture | null, w: number, h: number, extra: number): GPUTexture => {
@@ -95,10 +97,19 @@ export async function createWebGPURenderer(
     return device.createTexture({ size: [w, h], format: FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | extra });
   };
 
-  function pass(encoder: GPUCommandEncoder, view: GPUTexture, pipe: GPURenderPipeline, group: GPUBindGroup): void {
+  /** Draws rows [a, b) of `view`; other rows keep their contents. */
+  function pass(
+    encoder: GPUCommandEncoder,
+    view: GPUTexture,
+    pipe: GPURenderPipeline,
+    group: GPUBindGroup,
+    a: number,
+    b: number,
+  ): void {
     const p = encoder.beginRenderPass({
-      colorAttachments: [{ view: view.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }],
+      colorAttachments: [{ view: view.createView(), loadOp: 'load', storeOp: 'store' }],
     });
+    p.setScissorRect(0, a, view.width, b - a);
     p.setPipeline(pipe);
     p.setBindGroup(0, group);
     p.draw(3);
@@ -126,13 +137,15 @@ export async function createWebGPURenderer(
         );
         paletteKey = key;
       }
-      const preview = o.quality === 'preview';
-      const rvp: Viewport = preview
-        ? { ...vp, widthPx: Math.ceil(vp.widthPx / 2), heightPx: Math.ceil(vp.heightPx / 2), scale: vp.scale * 2 }
-        : vp;
-      device.queue.writeBuffer(uniformBuf, 0, packEscapeUniforms(escapeUniforms(spec, rvp), uniformData));
+      const res = resolutionOf(o);
+      const w = vp.widthPx;
+      const h = vp.heightPx;
+      const a = Math.max(0, Math.min(h, o.rows?.[0] ?? 0));
+      const b = Math.max(a, Math.min(h, o.rows?.[1] ?? h));
+      const { iw, ih, ivp, ia, ib } = internalFrame(vp, res, [a, b]);
+      device.queue.writeBuffer(uniformBuf, 0, packEscapeUniforms(escapeUniforms(spec, ivp), uniformData));
 
-      present = target(present, vp.widthPx, vp.heightPx, GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING);
+      present = target(present, w, h, GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING);
       escapeGroup ??= device.createBindGroup({
         layout: escapePipe.getBindGroupLayout(0),
         entries: [
@@ -141,21 +154,22 @@ export async function createWebGPURenderer(
         ],
       });
       const encoder = device.createCommandEncoder();
-      if (preview) {
-        half = target(half, rvp.widthPx, rvp.heightPx, GPUTextureUsage.TEXTURE_BINDING);
-        pass(encoder, half, escapePipe, escapeGroup);
+      if (res === 1) {
+        pass(encoder, present, escapePipe, escapeGroup, a, b);
+      } else {
+        frame = target(frame, iw, ih, GPUTextureUsage.TEXTURE_BINDING);
+        pass(encoder, frame, escapePipe, escapeGroup, ia, ib);
+        device.queue.writeBuffer(ratioBuf, 0, new Float32Array([res, 0, 0, 0]));
         const blitGroup = device.createBindGroup({
           layout: blitPipe.getBindGroupLayout(0),
-          entries: [{ binding: 0, resource: half.createView() }],
+          entries: [
+            { binding: 0, resource: frame.createView() },
+            { binding: 1, resource: { buffer: ratioBuf } },
+          ],
         });
-        pass(encoder, present, blitPipe, blitGroup);
-      } else {
-        pass(encoder, present, escapePipe, escapeGroup);
+        pass(encoder, present, blitPipe, blitGroup, a, b);
       }
-      encoder.copyTextureToTexture({ texture: present }, { texture: context.getCurrentTexture() }, [
-        vp.widthPx,
-        vp.heightPx,
-      ]);
+      encoder.copyTextureToTexture({ texture: present }, { texture: context.getCurrentTexture() }, [w, h]);
       device.queue.submit([encoder.finish()]);
 
       let onAbort: (() => void) | undefined;
@@ -169,7 +183,7 @@ export async function createWebGPURenderer(
         if (onAbort) o.signal?.removeEventListener('abort', onAbort);
       }
       if (lost) throw new Error('WebGPU device lost');
-      return { backend: 'webgpu', precision: 'f32', ms: performance.now() - t0, pixels: rvp.widthPx * rvp.heightPx };
+      return { backend: 'webgpu', precision: 'f32', ms: performance.now() - t0, pixels: iw * (ib - ia) };
     },
 
     resize(widthPx: number, heightPx: number): void {
@@ -199,7 +213,8 @@ export async function createWebGPURenderer(
       if (disposed) return;
       disposed = true;
       present?.destroy();
-      half?.destroy();
+      frame?.destroy();
+      ratioBuf.destroy();
       paletteTex.destroy();
       uniformBuf.destroy();
       context.unconfigure();

@@ -125,3 +125,76 @@ describe('createCpuRenderer', () => {
     expect(stats.precision).toBe('df64');
   });
 });
+
+describe('resolution and row tiles', () => {
+  const opts = (o: Partial<import('../types.ts').RenderOptions>) => ({ ...full, ...o });
+  const make = () => {
+    const fc = fakeCanvas();
+    return { ...fc, r: createCpuRenderer(fc.canvas, { workerFactory: () => inlineWorker(), hardwareConcurrency: 3 }) };
+  };
+
+  it('0.25 renders a quarter of the samples and fills 4×4 blocks', async () => {
+    const { r } = make();
+    const stats = await r.render(spec, vp(), opts({ resolution: 0.25 }));
+    const px = await r.readPixels();
+    expect(stats.pixels).toBe(16 * 12);
+    for (const [x, y] of [
+      [0, 0],
+      [8, 4],
+      [60, 44],
+    ] as const) {
+      const a = (y * 64 + x) * 4;
+      const b = ((y + 3) * 64 + x + 3) * 4;
+      expect([...px.subarray(b, b + 4)]).toEqual([...px.subarray(a, a + 4)]);
+    }
+  });
+
+  it('2 averages a 2×2 grid of kernel samples per pixel', async () => {
+    const { r } = make();
+    await r.render(spec, vp(), opts({ resolution: 2 }));
+    const px = await r.readPixels();
+    const big = new Uint8ClampedArray(128 * 96 * 4);
+    renderEscapeRGBA(spec, { ...vp(), widthPx: 128, heightPx: 96, scale: vp().scale / 2 }, 0, 96, big);
+    const expected = new Uint8ClampedArray(64 * 48 * 4);
+    for (let y = 0; y < 48; y++)
+      for (let x = 0; x < 64; x++)
+        for (let ch = 0; ch < 4; ch++) {
+          const s = (xx: number, yy: number) => big[(yy * 128 + xx) * 4 + ch]!;
+          expected[(y * 64 + x) * 4 + ch] =
+            (s(2 * x, 2 * y) + s(2 * x + 1, 2 * y) + s(2 * x, 2 * y + 1) + s(2 * x + 1, 2 * y + 1) + 2) >> 2;
+        }
+    const native = new Uint8ClampedArray(64 * 48 * 4);
+    renderEscapeRGBA(spec, vp(), 0, 48, native);
+    expect([...expected]).not.toEqual([...native]); // the fixture really has edges to smooth
+    expect([...px]).toEqual([...expected]);
+  });
+
+  it('a row tile repaints only its rows', async () => {
+    const { r, drawn } = make();
+    await r.render(spec, vp(), full);
+    const before = await r.readPixels();
+    const other = { ...spec, color: { ...spec.color, interior: '#ff0000' } };
+    await r.render(other, vp(), opts({ rows: [20, 30] }));
+    const after = await r.readPixels();
+    const expected = new Uint8ClampedArray(64 * 48 * 4);
+    renderEscapeRGBA(other, vp(), 0, 48, expected);
+    const row = (buf: Uint8ClampedArray, y: number) => [...buf.subarray(y * 256, (y + 1) * 256)];
+    expect(row(after, 19)).toEqual(row(before, 19));
+    expect(row(after, 30)).toEqual(row(before, 30));
+    for (let y = 20; y < 30; y++) expect(row(after, y)).toEqual(row(expected, y));
+    expect(drawn).toHaveLength(2);
+  });
+
+  it('three row tiles stitch into the same frame as one render', async () => {
+    const a = make();
+    const b = make();
+    await a.r.render(spec, vp(), full);
+    for (const rows of [
+      [0, 13],
+      [13, 31],
+      [31, 48],
+    ] as [number, number][])
+      await b.r.render(spec, vp(), opts({ rows }));
+    expect([...(await b.r.readPixels())]).toEqual([...(await a.r.readPixels())]);
+  });
+});
