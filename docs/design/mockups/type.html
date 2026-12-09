@@ -81,7 +81,7 @@
         seahorse: { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 60, iter: 600, relief: 0.8, palette: 'jewel' },
         spiral: { mode: 'mandelbrot', center: [-0.7746, 0.1243], zoom: 400, iter: 900, relief: 0.7, palette: 'opal' },
         rabbit: { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.2, iter: 400, relief: 0.6, palette: 'ocean' },
-        ship: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22, iter: 500, relief: 0.6, palette: 'ember' },
+        ship: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22, iter: 500, relief: 0.6, palette: 'wine' },
       };
       document.querySelectorAll('canvas[data-view]').forEach((c) => createFractal(c, { animate: 'none', ...V[c.dataset.view] }));
     </script>

@@ -50,8 +50,11 @@ vec3 shade(vec2 px){
   vec3 bg = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
   if (n >= float(u_iter)) return u_inside.x >= 0. ? u_inside : (dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26));
   float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
-  float t = log(1. + max(s, 0.)) * .34;
-  vec3 col = pal(t + .02, dark);
+  // log ramp, then mirror back down instead of saturating on the last stop:
+  // deep in, the boundary keeps full contrast rather than washing out pale.
+  float t = log(1. + max(s, 0.)) * .34 + .02;
+  t = t <= 1. ? t : 1. - abs(mod(t - 1., 2.) - 1.);
+  vec3 col = pal(t, dark);
   if (u_relief > 0.) {
     // normal of the potential field, lit from u_light (embossed, 3D look)
     vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y) / max(dot(dz,dz), 1e-30);
@@ -62,9 +65,14 @@ vec3 shade(vec2 px){
     col *= mix(1., .25 + 1.05 * lam * lam, u_relief);
     col += u_relief * .25 * pow(lam, 24.) * vec3(1.,.95,.85);
   }
-  // fade the far exterior into the page so the set floats on paper
-  float edge = smoothstep(0., 9. * (1. - u_glow * .8), s);
-  return mix(bg, col, edge);
+  // crisp rim: the distance estimate draws a fine dark line one pixel wide
+  // along every filament, so edges read sharp at any zoom instead of soft.
+  float de = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
+  float rim = smoothstep(0., 1.6, de / u_scale);
+  col *= mix(.38, 1., rim);
+  // only the outermost band melts into the page (zoomed out, never deep in)
+  float edge = smoothstep(0., 2.5 * (1. - u_glow * .8), s);
+  return mix(bg, col, mix(1., edge, clamp(.6 - log(1. / u_scale) * .05, 0., .6)));
 }
 void main(){
   vec2 f = gl_FragCoord.xy;
@@ -76,7 +84,7 @@ void main(){
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const PALETTES = {
     jewel: null,
-    ember: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'].map(hex),
+    wine: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'].map(hex),
     ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'].map(hex),
     aurora: ['#10243e', '#1f8a70', '#a2e05d', '#f6f3b5'].map(hex),
     opal: ['#3b2c64', '#c86fc9', '#8fd3f4', '#fff7f0'].map(hex),

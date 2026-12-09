@@ -18,7 +18,24 @@
        */
       html, body { height: 100%; overflow: hidden; }
       body { background: var(--paper-deep); }
-      #main { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+      /* The picture owns the screen. An open panel takes its own strip and the
+         canvas shrinks beside it, so nothing is ever drawn on top of the fractal. */
+      body { --pl: 0px; --pr: 0px; --pb: 0px; }
+      body.guide-open { --pl: calc(22rem + var(--space-4) * 2); }
+      body.tray-open { --pr: calc(20rem + var(--space-4) * 2); }
+      #main { position: fixed; top: 0; left: var(--pl); width: calc(100vw - var(--pl) - var(--pr)); height: calc(100svh - var(--pb)); display: block; cursor: grab; touch-action: none; }
+      .chrome { transition: opacity 0.5s var(--ease), translate 0.5s var(--ease); }
+      body.bare .chrome { opacity: 0; pointer-events: none; }
+      body.bare .top.chrome { translate: 0 -1rem; }
+      body.bare .deck.chrome { translate: -50% 1rem; }
+      body.calm .chrome:not(:hover):not(:focus-within) { opacity: 0.08; }
+      .restore { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 11; opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); }
+      body.bare .restore { opacity: 0.55; pointer-events: auto; }
+      body.bare .restore:hover, body.bare .restore:focus-visible { opacity: 1; }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+      .x-btn { width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); cursor: pointer; display: grid; place-items: center; }
+      .x-btn:hover { background: color-mix(in oklch, var(--ink) 10%, transparent); color: var(--ink); }
+      .deck .icon-btn[aria-expanded='true'] { background: var(--ink); color: var(--paper); }
       #main.dragging { cursor: grabbing; }
       .glass { background: var(--surface); backdrop-filter: blur(var(--surface-blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.4); box-shadow: var(--shadow-panel); border: 1px solid color-mix(in oklch, var(--ink) 8%, transparent); }
       button { font-family: inherit; }
@@ -37,7 +54,7 @@
       .found-pill .ring { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--p) * 1turn), color-mix(in oklch, var(--ink) 15%, transparent) 0); mask: radial-gradient(circle, transparent 55%, #000 57%); }
 
       /* ---------- Left: field guide ---------- */
-      .guide { position: fixed; left: var(--space-4); top: 5.5rem; bottom: var(--space-4); width: 22rem; z-index: 9; border-radius: var(--radius-panel); display: grid; grid-template-rows: auto 1fr; overflow: hidden; transition: translate var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease); }
+      .guide { position: fixed; left: var(--space-4); top: 5.5rem; bottom: 6rem; width: 22rem; z-index: 9; border-radius: var(--radius-panel); display: grid; grid-template-rows: auto 1fr; overflow: hidden; transition: translate var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease); }
       .guide.closed { translate: calc(-100% - var(--space-5)) 0; opacity: 0; pointer-events: none; }
       .tabs { display: flex; gap: var(--space-1); padding: var(--space-2); border-bottom: 1px solid var(--line); }
       .tabs button { flex: 1; min-height: 2.5rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-soft); font-weight: 600; font-size: var(--text-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
@@ -82,7 +99,7 @@
       .shot div b { color: var(--ink); font-weight: 600; }
 
       /* ---------- Right: instrument ---------- */
-      .tray { position: fixed; right: var(--space-4); top: 5.5rem; bottom: var(--space-4); width: 20rem; z-index: 9; border-radius: var(--radius-panel); overflow: auto; padding: var(--space-4); display: grid; gap: var(--space-5); align-content: start; scrollbar-width: thin; transition: translate var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease); }
+      .tray { position: fixed; right: var(--space-4); top: 5.5rem; bottom: 6rem; width: 20rem; z-index: 9; border-radius: var(--radius-panel); overflow: auto; padding: var(--space-4); display: grid; gap: var(--space-5); align-content: start; scrollbar-width: thin; transition: translate var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease); }
       .tray.closed { translate: calc(100% + var(--space-5)) 0; opacity: 0; pointer-events: none; }
       .group { display: grid; gap: var(--space-3); }
       .group[hidden] { display: none; }
@@ -132,18 +149,14 @@
       .deck .btn { min-height: 2.5rem; padding: 0 var(--space-4); font-size: var(--text-sm); }
 
       /* ---------- Julia under your cursor ---------- */
-      .pip { position: fixed; left: calc(22rem + var(--space-6)); bottom: 6rem; z-index: 8; width: 12rem; border-radius: var(--radius-panel); overflow: hidden; transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease); }
+      .pip { position: fixed; right: var(--space-4); bottom: 6rem; z-index: 8; width: 12rem; border-radius: var(--radius-panel); overflow: hidden; transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease); }
       .pip canvas { display: block; width: 100%; aspect-ratio: 1; }
       .pip p { padding: var(--space-2) var(--space-3); font-size: var(--text-xs); color: var(--ink-soft); display: flex; justify-content: space-between; gap: var(--space-2); }
       .pip p b { color: var(--ink); }
       .pip button { position: absolute; top: var(--space-2); right: var(--space-2); }
-      .pip.off { opacity: 0; translate: 0 1rem; pointer-events: none; }
-      body.no-guide .pip { left: var(--space-4); }
+      .pip.off { opacity: 0; visibility: hidden; translate: 0 1rem; pointer-events: none; }
+      body.tray-open .pip { right: calc(20rem + var(--space-4) * 3); }
 
-      .edge-btn { position: fixed; top: 50%; z-index: 9; translate: 0 -50%; width: 2rem; height: 4rem; border: 0; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
-      .edge-btn.l { left: 0; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
-      .edge-btn.r { right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
-      .edge-btn[hidden] { display: none; }
 
       /* ---------- Discovery toast ---------- */
       .toast { position: fixed; left: 50%; top: 5.5rem; z-index: 30; translate: -50% -20px; opacity: 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2); border-radius: var(--radius-pill); background: var(--surface-solid); box-shadow: var(--shadow-lift); border: 1px solid color-mix(in oklch, var(--gold) 50%, transparent); transition: all 0.6s var(--ease); pointer-events: none; }
@@ -157,21 +170,22 @@
       @media (max-width: 1100px) {
         .tray { width: 17.5rem; }
         .guide { width: 19rem; }
-        .pip { left: calc(19rem + var(--space-6)); width: 10rem; }
+        .pip { width: 10rem; }
+        body.guide-open { --pl: calc(19rem + var(--space-4) * 2); }
+        body.tray-open { --pr: calc(17.5rem + var(--space-4) * 2); }
       }
       @media (max-width: 860px) {
-        .guide, .tray { top: auto; left: var(--space-2); right: var(--space-2); width: auto; bottom: 5.5rem; max-height: 55vh; }
+        .guide, .tray { top: auto; left: var(--space-2); right: var(--space-2); width: auto; bottom: 5.5rem; height: 50vh; max-height: none; }
+        body.guide-open, body.tray-open { --pl: 0px; --pr: 0px; --pb: calc(50vh + 6rem); }
         .formula, .found-pill span, .deck .zoomread small, .pip, .hint { display: none; }
         .deck { left: var(--space-2); right: var(--space-2); translate: none; justify-content: space-between; bottom: var(--space-2); overflow-x: auto; }
         .seg button span { display: none; }
         .seg button { padding: 0 var(--space-2); }
-        .edge-btn, .top .btn-quiet, .deck .btn-quiet, .deck #home { display: none; }
+        .top .btn-quiet, .deck .btn-quiet, .deck #home { display: none; }
         .top .btn-primary { min-height: 2.75rem; padding: 0 var(--space-4); }
         .brand .formula { display: none; }
-        .deck .mobile-only { display: inline-grid !important; }
         .zoomread { width: auto; }
       }
-      .mobile-only { display: none !important; }
       @media (max-width: 860px) { .wide-only { display: none; } }
     </style>
   </head>
@@ -179,7 +193,7 @@
     <a class="skip" href="#tray">Skip to controls</a>
     <canvas id="main" role="img" aria-label="Live fractal. Drag to move, scroll or pinch to zoom."></canvas>
 
-    <div class="top">
+    <div class="top chrome">
       <a class="pill glass brand" href="./home.html" aria-label="Iterra home" style="color: var(--ink); text-decoration: none"><svg viewBox="0 0 64 64" aria-hidden="true" style="width: 1.6rem; height: 1.6rem; color: var(--accent)"><use href="#mark" /></svg>Iterra<span class="formula" id="formula" aria-label="The rule">z → z<sup>2</sup> + c</span></a>
       <span class="spacer"></span>
       <button class="found-pill glass" type="button" id="found-pill" aria-label="Places found"><i class="ring" id="ring" style="--p: 0.12"></i><span><b id="found-n">3</b> of 24 places found</span></button>
@@ -188,11 +202,12 @@
     </div>
 
     <!-- Field guide -->
-    <aside class="guide glass" id="guide" aria-label="Field guide">
+    <aside class="guide glass chrome closed" id="guide" aria-label="Field guide">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" aria-controls="p-places" id="t-places">Places</button>
         <button role="tab" aria-selected="false" aria-controls="p-chal" id="t-chal">Challenges <span class="count">2</span></button>
         <button role="tab" aria-selected="false" aria-controls="p-gal" id="t-gal">Gallery</button>
+        <button class="x-btn" type="button" data-close="guide" aria-label="Close field guide"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </div>
       <section class="pane" id="p-places" role="tabpanel" aria-labelledby="t-places">
         <div>
@@ -237,13 +252,16 @@
         <div class="gallery" id="gallery"></div>
       </section>
     </aside>
-    <button class="edge-btn l glass" id="open-guide" type="button" aria-label="Open field guide" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
 
     <!-- Instrument -->
-    <aside class="tray glass" id="tray" aria-label="Controls" tabindex="-1">
+    <aside class="tray glass chrome closed" id="tray" aria-label="Controls" tabindex="-1">
       <div class="group">
-        <h2>Fractal</h2>
+        <h2>Fractal <button class="x-btn" type="button" data-close="tray" aria-label="Close controls"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></h2>
         <div class="types" id="types"></div>
+      </div>
+      <div class="group" id="pip-group">
+        <h2>Julia preview <label class="toggle"><input type="checkbox" id="pip-on" />Show</label></h2>
+        <p style="font-size: var(--text-sm); color: var(--ink-soft)">A small window that shows the Julia set for the point under your cursor.</p>
       </div>
       <div class="group" id="julia-group" hidden>
         <h2>Julia seed <span id="c-read" style="font-weight: 500; font-variant-numeric: tabular-nums"></span></h2>
@@ -258,32 +276,32 @@
         <h2>Light and depth</h2>
         <div class="light">
           <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Light direction" aria-valuemin="0" aria-valuemax="360" aria-valuenow="45"><i></i></div>
-          <div class="slider"><label for="relief">Relief <output id="relief-o">65%</output></label><input id="relief" type="range" min="0" max="100" value="65" /></div>
+          <div class="slider"><label for="relief">Relief <output id="relief-o">85%</output></label><input id="relief" type="range" min="0" max="100" value="85" /></div>
         </div>
       </div>
       <div class="group">
         <h2>Detail <label class="toggle"><input type="checkbox" id="auto" checked />Auto</label></h2>
-        <div class="slider"><label for="iter">Steps <output id="iter-o">500</output></label><input id="iter" type="range" min="50" max="4000" step="50" value="500" disabled /></div>
+        <div class="slider"><label for="iter">Steps <output id="iter-o">600</output></label><input id="iter" type="range" min="50" max="4000" step="50" value="600" disabled /></div>
       </div>
       <div class="group">
         <div class="stepper"><span style="font-size: var(--text-sm); font-weight: 550">Power</span><div><button type="button" id="pw-" aria-label="Lower power">−</button><output id="pw">2</output><button type="button" id="pw+" aria-label="Raise power">+</button></div></div>
       </div>
     </aside>
-    <button class="edge-btn r glass" id="open-tray" type="button" aria-label="Open controls" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
 
     <!-- Julia under the cursor -->
-    <figure class="pip glass" id="pip" style="margin: 0">
+    <figure class="pip glass chrome off" id="pip" style="margin: 0">
       <canvas id="pip-c" aria-hidden="true"></canvas>
       <figcaption><p><span>Julia set under your cursor</span><b id="pip-name"></b></p></figcaption>
       <button class="icon-btn" type="button" id="pip-x" aria-label="Hide Julia preview" style="width: 2rem; height: 2rem; background: var(--surface)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width: 0.9rem"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     </figure>
 
     <!-- Flight deck -->
-    <div class="deck glass" role="toolbar" aria-label="Flight deck">
-      <button class="icon-btn mobile-only" type="button" aria-label="Places and challenges" id="m-guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg></button>
-      <button class="icon-btn mobile-only" type="button" aria-label="Controls" id="m-tray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg></button>
+    <div class="deck glass chrome" role="toolbar" aria-label="Flight deck">
+      <button class="icon-btn" type="button" aria-label="Places, challenges and gallery" aria-expanded="false" aria-controls="guide" id="m-guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg></button>
+      <button class="icon-btn" type="button" aria-label="Controls" aria-expanded="false" aria-controls="tray" id="m-tray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg></button>
       <button class="icon-btn" type="button" aria-label="Undo" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
       <button class="icon-btn" type="button" aria-label="Back to the whole set" id="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+      <button class="icon-btn" type="button" aria-label="Hide everything but the picture (H)" title="Hide everything but the picture (H)" id="bare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path d="M4 20 20 4" /></svg></button>
       <span class="sep" aria-hidden="true"></span>
       <div class="seg" id="motion" role="group" aria-label="Motion">
         <button type="button" aria-pressed="true" data-m="still"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg><span>Still</span></button>
@@ -296,7 +314,8 @@
       <span class="sep" aria-hidden="true"></span>
       <button class="btn btn-quiet" type="button">Zoom video <span class="pro-badge">Pro</span></button>
     </div>
-    <p class="hint glass" id="hint">Drag to move · Scroll to zoom · <kbd>Space</kbd> to dive</p>
+    <p class="hint glass chrome" id="hint">Drag to move · Scroll to zoom · <kbd>Space</kbd> to dive · <kbd>H</kbd> hides everything</p>
+    <button class="btn btn-quiet glass restore" type="button" id="restore">Show controls</button>
 
     <div class="toast" id="toast" role="status" aria-live="polite"><canvas id="toast-c" aria-hidden="true"></canvas><div><small id="toast-k">New place found</small><span id="toast-t"></span></div></div>
 
@@ -317,9 +336,9 @@
 
         // ---------- The specimen ----------
         const HOME = { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.55, 0], zoom: 1, c: [-0.123, 0.745] };
-        const S = { ...HOME, iter: 500, relief: 0.65, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true };
+        const S = { ...HOME, iter: 600, relief: 0.85, light: 0.8, palette: 'wine', shift: 0, power: 2, auto: true };
         const main = createFractal($('main'), { ...S, animate: 'none', live: true });
-        const autoIter = () => Math.round(Math.min(4000, 350 + 260 * Math.log10(Math.max(1, S.zoom))));
+        const autoIter = () => Math.round(Math.min(4000, 600 + 380 * Math.log10(Math.max(1, S.zoom))));
         function apply(patch = {}) {
           Object.assign(S, patch);
           if (S.auto) S.iter = autoIter();
@@ -441,8 +460,8 @@
         // ---------- Pan and zoom ----------
         const cv = $('main');
         const worldAt = (px, py) => {
-          const s = 4 / (S.zoom * Math.min(cv.clientWidth, cv.clientHeight));
-          return [S.center[0] + (px - cv.clientWidth / 2) * s, S.center[1] - (py - cv.clientHeight / 2) * s];
+          const r = cv.getBoundingClientRect(), s = 4 / (S.zoom * Math.min(r.width, r.height));
+          return [S.center[0] + (px - r.left - r.width / 2) * s, S.center[1] - (py - r.top - r.height / 2) * s];
         };
         let drag = null;
         cv.addEventListener('pointerdown', (e) => { remember(); drag = { x: e.clientX, y: e.clientY, c: S.center.slice() }; cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); fadeHint(); });
@@ -467,24 +486,83 @@
           wheelT = setTimeout(checkPlaces, 250);
         }, { passive: false });
 
+        // ---------- Finding detail: where a moving camera should head ----------
+        // Samples the view on a coarse grid and scores each cell by how sharply the
+        // escape count changes around it, weighted toward the middle of the screen.
+        // Boundaries score high; the flat inside and the empty far outside score zero.
+        function escapeCount(x, y, julia, c, variant, power, max) {
+          let zx = julia ? x : 0, zy = julia ? y : 0;
+          const cx = julia ? c[0] : x, cy = julia ? c[1] : y;
+          for (let n = 0; n < max; n++) {
+            if (variant === 'burningShip') { zx = Math.abs(zx); zy = Math.abs(zy); } else if (variant === 'tricorn') zy = -zy;
+            let px = zx, py = zy;
+            for (let k = 1; k < power; k++) [px, py] = [px * zx - py * zy, px * zy + py * zx];
+            zx = px + cx; zy = py + cy;
+            if (zx * zx + zy * zy > 16) return n;
+          }
+          return max;
+        }
+        function findDetail(center, span, { julia = S.mode === 'julia', c = S.c, variant = S.variant, prefer = 'edge' } = {}) {
+          const N = 41, max = Math.min(900, S.iter), h = span / (N - 1);
+          const g = new Float32Array(N * N);
+          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) g[j * N + i] = escapeCount(center[0] - span / 2 + i * h, center[1] - span / 2 + j * h, julia, c, variant, S.power, max);
+          let best = null, bestScore = 0;
+          for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+            const n = g[j * N + i], nb = [g[j * N + i - 1], g[j * N + i + 1], g[(j - 1) * N + i], g[(j + 1) * N + i]];
+            const inside = n >= max, mixed = nb.some((v) => (v >= max) !== inside);
+            // 'seed' wants a point just inside the set (its Julia set is one connected piece)
+            if (prefer === 'seed' && !(inside && mixed)) continue;
+            let grad = 0;
+            for (const v of nb) grad += Math.abs(Math.log1p(Math.min(v, max)) - Math.log1p(Math.min(n, max)));
+            const r2 = ((i - N / 2) ** 2 + (j - N / 2) ** 2) / (N * N * 0.09);
+            const score = (grad + (mixed ? 2 : 0)) * Math.exp(-r2);
+            if (score > bestScore) { bestScore = score; best = [center[0] - span / 2 + i * h, center[1] - span / 2 + j * h]; }
+          }
+          return best;
+        }
+        const viewSpan = () => 4 / S.zoom;
+
         // ---------- Motion modes ----------
+        // Dive steers itself onto the richest edge in view and keeps re-aiming as it
+        // goes, so it never sinks into the flat black inside or the empty outside.
+        // Morph turns the point you are looking at into a seed c and lets its Julia
+        // set breathe, circling c along the edge of the set where the shapes change most.
         let mode = 'still', motionRaf = 0, t0 = 0;
         function setMotion(m) {
           mode = m;
           $('motion').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
           cancelAnimationFrame(motionRaf);
+          wake();
           if (m === 'still' || reduced) return;
-          if (m === 'morph' && S.mode !== 'julia') flyTo(PLACES.find((p) => p.id === 'rabbit').v, 1200);
+          let aim = null, aimAt = 0, orbit = null;
+          if (m === 'dive') aim = findDetail(S.center, viewSpan());
+          if (m === 'morph') {
+            remember();
+            // In a Mandelbrot-type view the seed comes from the screen centre; in a Julia view, from the current c.
+            const fromJulia = S.mode === 'julia';
+            const around = fromJulia ? S.c : S.center, span = fromJulia ? 0.12 : Math.min(1.2, viewSpan());
+            const seed = findDetail(around, span, { julia: false, variant: fromJulia ? 'mandelbrot' : S.variant, prefer: 'seed' }) || findDetail(around, span, { julia: false, variant: fromJulia ? 'mandelbrot' : S.variant }) || around;
+            orbit = { c: seed.slice(), r: Math.min(0.04, Math.max(0.004, span * 0.03)) };
+            apply({ mode: 'julia', variant: S.variant, c: seed.slice(), center: [0, 0], zoom: 1.05 });
+            selectType();
+            $('hint').textContent = `Morphing the shape for c = ${cfmt(seed[0], seed[1])}`;
+            $('hint').style.opacity = 1;
+            setTimeout(fadeHint, 3200);
+          }
           t0 = performance.now();
-          const base = { c: S.c.slice(), rot: 0 };
           let last = t0;
           const loop = (now) => {
             const dt = Math.min(0.05, (now - last) / 1000);
             last = now;
             const k = (now - t0) / 1000;
-            if (mode === 'dive') apply({ zoom: Math.min(2e5, S.zoom * Math.exp(dt * 0.45)) });
+            if (mode === 'dive') {
+              if (now - aimAt > 600) { aim = findDetail(S.center, viewSpan()) || aim; aimAt = now; }
+              const follow = 1 - Math.exp(-dt * 1.6);
+              const center = aim ? [S.center[0] + (aim[0] - S.center[0]) * follow, S.center[1] + (aim[1] - S.center[1]) * follow] : S.center;
+              apply({ center, zoom: Math.min(2e5, S.zoom * Math.exp(dt * 0.4)) });
+            }
             if (mode === 'drift') main.set({ rot: Math.sin(k * 0.15) * 0.25, zoom: S.zoom * Math.exp(0.12 * Math.sin(k * 0.2)) });
-            if (mode === 'morph' && S.mode === 'julia') apply({ c: [base.c[0] + 0.045 * Math.cos(k * 0.6) - 0.045, base.c[1] + 0.045 * Math.sin(k * 0.6)] });
+            if (mode === 'morph') apply({ c: [orbit.c[0] + orbit.r * Math.cos(k * 0.5), orbit.c[1] + orbit.r * Math.sin(k * 0.5)] });
             if (mode === 'dive' && Math.floor(k * 2) !== Math.floor((k - dt) * 2)) checkPlaces();
             motionRaf = requestAnimationFrame(loop);
           };
@@ -497,7 +575,7 @@
 
         // ---------- Julia under the cursor ----------
         const pip = createFractal($('pip-c'), { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.1, iter: 220, animate: 'follow', relief: 0.5 });
-        let pipOn = true;
+        let pipOn = false;
         function pipAt(x, y) {
           if (!pipOn || S.mode !== 'mandelbrot' || S.variant !== 'mandelbrot') return;
           const [wx, wy] = worldAt(x, y);
@@ -507,7 +585,9 @@
           for (; n < 200 && zx * zx + zy * zy < 4; n++) [zx, zy] = [zx * zx - zy * zy + wx, 2 * zx * zy + wy];
           $('pip-name').textContent = n >= 200 ? 'One piece' : 'Dust';
         }
-        $('pip-x').addEventListener('click', () => { pipOn = false; $('pip').classList.add('off'); });
+        const setPip = (on) => { pipOn = on; $('pip').classList.toggle('off', !on); $('pip-on').checked = on; };
+        $('pip-x').addEventListener('click', () => setPip(false));
+        $('pip-on').addEventListener('change', (e) => setPip(e.target.checked));
         $('pip').addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
           const c = pip.state.c.slice();
@@ -575,7 +655,7 @@
         pad.addEventListener('pointerup', () => { padDrag = false; checkPlaces(); });
 
         // ---------- Tray: colour, light, detail, power ----------
-        const PALS = { jewel: ['#0f5c63', '#55218c', '#e3ab3d', '#faf2e0'], ember: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'], ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'], aurora: ['#10243e', '#1f8a70', '#a2e05d', '#f6f3b5'], opal: ['#3b2c64', '#c86fc9', '#8fd3f4', '#fff7f0'], magma: ['#2b0b3f', '#8c2981', '#fe9f6d', '#fcfdbf'], ink: ['#20263a', '#56607a', '#b8bfd0', '#ffffff'] };
+        const PALS = { jewel: ['#0f5c63', '#55218c', '#e3ab3d', '#faf2e0'], wine: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'], ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'], aurora: ['#10243e', '#1f8a70', '#a2e05d', '#f6f3b5'], opal: ['#3b2c64', '#c86fc9', '#8fd3f4', '#fff7f0'], magma: ['#2b0b3f', '#8c2981', '#fe9f6d', '#fcfdbf'], ink: ['#20263a', '#56607a', '#b8bfd0', '#ffffff'] };
         const PRO = new Set(['opal', 'magma', 'ink']);
         Object.entries(PALS).forEach(([id, stops]) => {
           const b = document.createElement('button');
@@ -583,6 +663,7 @@
           b.className = 'swatch';
           b.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
           b.setAttribute('aria-label', id[0].toUpperCase() + id.slice(1) + (PRO.has(id) ? ' (Pro)' : ''));
+          b.title = b.getAttribute('aria-label');
           b.setAttribute('aria-pressed', String(id === S.palette));
           if (PRO.has(id)) b.innerHTML = '<span class="pro" aria-hidden="true">P</span>';
           b.addEventListener('click', () => {
@@ -618,13 +699,13 @@
         tabs.forEach((t) => t.addEventListener('click', () => {
           tabs.forEach((x) => { x.setAttribute('aria-selected', String(x === t)); $(x.getAttribute('aria-controls')).hidden = x !== t; });
         }));
-        $('found-pill').addEventListener('click', () => { $('guide').classList.remove('closed'); tabs[0].click(); });
+        $('found-pill').addEventListener('click', () => { setPanel('guide', true); tabs[0].click(); });
 
         // ---------- Gallery ----------
         const GAL = [
           { by: 'mira_k', likes: 412, h: 1.25, v: { mode: 'mandelbrot', center: [-0.74529, 0.11307], zoom: 900, palette: 'opal' } },
-          { by: 'fractalfox', likes: 288, h: 0.8, v: { mode: 'julia', c: [-0.7269, 0.1889], center: [0, 0], zoom: 1.4, palette: 'ember' } },
-          { by: 'tomasz', likes: 251, h: 1, v: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.7616, -0.0283], zoom: 80, palette: 'ember' } },
+          { by: 'fractalfox', likes: 288, h: 0.8, v: { mode: 'julia', c: [-0.7269, 0.1889], center: [0, 0], zoom: 1.4, palette: 'wine' } },
+          { by: 'tomasz', likes: 251, h: 1, v: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.7616, -0.0283], zoom: 80, palette: 'wine' } },
           { by: 'ana.lu', likes: 197, h: 1.4, v: { mode: 'mandelbrot', center: [0.3245, 0.0429], zoom: 300, palette: 'ocean' } },
           { by: 'quietgeo', likes: 164, h: 0.9, v: { mode: 'julia', c: [0.285, 0.01], center: [0, 0], zoom: 1.2, palette: 'aurora' } },
           { by: 'sol', likes: 120, h: 1.15, v: { mode: 'mandelbrot', center: [-0.1011, 0.9563], zoom: 40, palette: 'magma' } },
@@ -640,12 +721,39 @@
           createFractal(d.querySelector('canvas'), { animate: 'none', iter: 900, relief: 0.6, variant: 'mandelbrot', ...g.v });
         });
 
-        // ---------- Phones: panels start closed and open from the deck, one at a time ----------
+        // ---------- Panels: closed on arrival, the picture gets the screen ----------
+        // An open panel takes its own strip and the canvas shrinks beside it, so the
+        // view is never covered. On phones only one sheet is open at a time.
         const small = matchMedia('(max-width: 860px)');
-        if (small.matches) { $('guide').classList.add('closed'); $('tray').classList.add('closed'); }
-        const toggle = (open, other) => { const was = $(open).classList.contains('closed'); $(other).classList.add('closed'); $(open).classList.toggle('closed', !was); };
-        $('m-guide').addEventListener('click', () => toggle('guide', 'tray'));
-        $('m-tray').addEventListener('click', () => toggle('tray', 'guide'));
+        const BTN = { guide: 'm-guide', tray: 'm-tray' };
+        function setPanel(id, open) {
+          if (open && small.matches) setPanel(id === 'guide' ? 'tray' : 'guide', false);
+          $(id).classList.toggle('closed', !open);
+          document.body.classList.toggle(id + '-open', open);
+          $(BTN[id]).setAttribute('aria-expanded', String(open));
+        }
+        const isOpen = (id) => !$(id).classList.contains('closed');
+        $('m-guide').addEventListener('click', () => setPanel('guide', !isOpen('guide')));
+        $('m-tray').addEventListener('click', () => setPanel('tray', !isOpen('tray')));
+        document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { setPanel(b.dataset.close, false); $(BTN[b.dataset.close]).focus(); }));
+
+        // ---------- Bare view: hide every control, keep only the picture ----------
+        function setBare(on) {
+          document.body.classList.toggle('bare', on);
+          if (on) $('restore').focus({ preventScroll: true });
+        }
+        $('bare').addEventListener('click', () => setBare(true));
+        $('restore').addEventListener('click', () => { setBare(false); $('bare').focus(); });
+        addEventListener('keydown', (e) => {
+          if (e.target.closest('input, textarea, [contenteditable]')) return;
+          if (e.key === 'h' || e.key === 'H') setBare(!document.body.classList.contains('bare'));
+          if (e.key === 'Escape') { if (document.body.classList.contains('bare')) setBare(false); else { setPanel('guide', false); setPanel('tray', false); } }
+        });
+        // While a motion plays, the controls fade nearly out until the pointer moves.
+        var calmT = 0;
+        function wake() { document.body.classList.remove('calm'); clearTimeout(calmT); if (mode !== 'still') calmT = setTimeout(() => document.body.classList.add('calm'), 2500); }
+        addEventListener('pointermove', wake);
+        addEventListener('keydown', wake);
 
         // ---------- Hint fades after the first move ----------
         function fadeHint() { $('hint').style.opacity = 0; }
