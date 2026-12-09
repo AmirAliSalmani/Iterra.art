@@ -9,7 +9,7 @@
 in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
   const FS = `#version 300 es
 precision highp float;
-uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_light, u_shift, u_glow; uniform int u_mode, u_iter, u_dark, u_var, u_custom;
+uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_light, u_shift, u_glow, u_crisp; uniform int u_mode, u_iter, u_dark, u_var, u_custom, u_aa;
 uniform vec3 u_pal[4]; uniform vec3 u_inside; uniform float u_bail; uniform int u_pow;
 vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 out vec4 o;
@@ -53,7 +53,7 @@ vec3 shade(vec2 px){
   // log ramp, then mirror back down instead of saturating on the last stop:
   // deep in, the boundary keeps full contrast rather than washing out pale.
   float t = log(1. + max(s, 0.)) * .34 + .02;
-  t = t <= 1. ? t : 1. - abs(mod(t - 1., 2.) - 1.);
+  if (u_crisp > 0.) t = t <= 1. ? t : 1. - abs(mod(t - 1., 2.) - 1.);
   vec3 col = pal(t, dark);
   if (u_relief > 0.) {
     // normal of the potential field, lit from u_light (embossed, 3D look)
@@ -67,16 +67,22 @@ vec3 shade(vec2 px){
   }
   // crisp rim: the distance estimate draws a fine dark line one pixel wide
   // along every filament, so edges read sharp at any zoom instead of soft.
-  float de = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
-  float rim = smoothstep(0., 1.6, de / u_scale);
-  col *= mix(.38, 1., rim);
-  // only the outermost band melts into the page (zoomed out, never deep in)
-  float edge = smoothstep(0., 2.5 * (1. - u_glow * .8), s);
-  return mix(bg, col, mix(1., edge, clamp(.6 - log(1. / u_scale) * .05, 0., .6)));
+  if (u_crisp > 0.) {
+    float de = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
+    col *= mix(1. - .62 * u_crisp, 1., smoothstep(0., 1.6, de / u_scale));
+    // only the outermost band melts into the page (zoomed out, never deep in)
+    float edge = smoothstep(0., 2.5 * (1. - u_glow * .8), s);
+    return mix(bg, col, mix(1., edge, clamp(.6 - log(1. / u_scale) * .05, 0., .6)));
+  }
+  // fade the far exterior into the page so the set floats on paper
+  float edge = smoothstep(0., 9. * (1. - u_glow * .8), s);
+  return mix(bg, col, edge);
 }
 void main(){
   vec2 f = gl_FragCoord.xy;
-  vec3 col = (shade(f + vec2(-.25,-.25)) + shade(f + vec2(.25,.25))) * .5;
+  vec3 col = shade(f + vec2(-.25,-.25)) + shade(f + vec2(.25,.25));
+  if (u_aa > 2) col += shade(f + vec2(.25,-.25)) + shade(f + vec2(-.25,.25));
+  col /= u_aa > 2 ? 4. : 2.;
   o = vec4(col, 1.);
 }`;
 
@@ -165,7 +171,7 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
 
     let target = st.c.slice();
     let vel = [0, 0];
@@ -210,6 +216,8 @@ void main(){
       gl.uniform1f(U.u_light, st.light ?? 0.8);
       gl.uniform1f(U.u_shift, st.shift || 0);
       gl.uniform1f(U.u_glow, st.glow || 0);
+      gl.uniform1f(U.u_crisp, st.crisp || 0);
+      gl.uniform1i(U.u_aa, st.aa || 2);
       const pl = typeof st.palette === 'string' ? PALETTES[st.palette] : st.palette;
       gl.uniform1i(U.u_custom, pl ? 1 : 0);
       const ins = st.inside || [-1, -1, -1];

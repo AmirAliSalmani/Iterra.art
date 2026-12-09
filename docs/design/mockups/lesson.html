@@ -416,7 +416,7 @@
           { c: [-1.05, 0], z: 1.6 },
           { c: [-1.7549, 0], z: 90, id: 'minibrot' },
         ];
-        const dive = createFractal($('dive'), { mode: 'mandelbrot', center: K[0].c, zoom: K[0].z, iter: 600, animate: 'none', live: true, relief: 0.85, palette: 'wine' });
+        const dive = createFractal($('dive'), { mode: 'mandelbrot', center: K[0].c, zoom: K[0].z, iter: 600, animate: 'none', live: true, relief: 0.85, crisp: 1 });
         // Zoom toward a point: the centre moves so the target keeps its place on screen while the zoom changes.
         function cam(a, b, t) {
           const s = t * t * (3 - 2 * t);
