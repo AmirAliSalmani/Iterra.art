@@ -45,19 +45,19 @@ describe('samplePolygons', () => {
 
 describe('boxCountingDimension', () => {
   it('recovers the Sierpinski triangle, log 3 / log 2', () => {
-    const r = boxCountingDimension(samplePolygons(sierpinskiTriangles(7, 1, 0), 2e6));
+    const r = boxCountingDimension(samplePolygons(sierpinskiTriangles(7, 0.5, 0), 2e6));
     expect(r.dimension).toBeCloseTo(Math.log(3) / Math.log(2), 1);
     expect(Math.abs(r.dimension - Math.log(3) / Math.log(2))).toBeLessThan(0.05);
     expect(r.r2).toBeGreaterThan(0.99);
     expect(r.samples.length).toBeGreaterThanOrEqual(4);
   });
   it('recovers the Koch curve, log 4 / log 3', () => {
-    const r = boxCountingDimension(samplePath(kochSnowflake(6, 60, 1), 1 / 3000));
+    const r = boxCountingDimension(samplePath(kochSnowflake(6, 60, 1 / 3), 1 / 3000));
     expect(Math.abs(r.dimension - Math.log(4) / Math.log(3))).toBeLessThan(0.05);
     expect(r.r2).toBeGreaterThan(0.99);
   });
   it('recovers the Sierpinski carpet, log 8 / log 3', () => {
-    const r = boxCountingDimension(samplePolygons(squaresToTriangles(sierpinskiCarpet(4, 1, 0)), 3e5));
+    const r = boxCountingDimension(samplePolygons(squaresToTriangles(sierpinskiCarpet(4, 1 / 3, 0)), 3e5));
     expect(Math.abs(r.dimension - Math.log(8) / Math.log(3))).toBeLessThan(0.05);
     expect(r.r2).toBeGreaterThan(0.99);
   });
