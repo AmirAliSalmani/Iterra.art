@@ -248,12 +248,12 @@
     <nav class="rail rail-r glass chrome" aria-label="Adjust">
       <button type="button" data-open="tray" data-sec="sec-fractal"><svg class="i" aria-hidden="true"><use href="#i-shape" /></svg><span>Fractal</span></button>
       <button type="button" data-open="tray" data-sec="sec-colour"><svg class="i" aria-hidden="true"><use href="#i-palette" /></svg><span>Colour</span></button>
-      <button type="button" data-open="tray" data-sec="sec-light"><svg class="i" aria-hidden="true"><use href="#i-surface" /></svg><span>Surface</span></button>
+      <button type="button" data-open="tray" data-sec="sec-light"><svg class="i" aria-hidden="true"><use href="#i-sun" /></svg><span>Light</span></button>
       <button type="button" data-open="tray" data-sec="sec-picture"><svg class="i" aria-hidden="true"><use href="#i-sliders" /></svg><span>Picture</span></button>
       <button type="button" data-open="tray" data-sec="sec-detail"><svg class="i" aria-hidden="true"><use href="#i-detail" /></svg><span>Detail</span></button>
     </nav>
     <div class="coach chrome" id="coach-l" role="note">Places to fly to, challenges and the gallery are here</div>
-    <div class="coach r chrome" id="coach-r" role="note">Change the fractal, its colours, surface, picture and detail here</div>
+    <div class="coach r chrome" id="coach-r" role="note">Change the fractal, its colours, light, picture and detail here</div>
 
     <!-- Field guide -->
     <aside class="guide glass chrome closed" id="guide" aria-label="Field guide">
@@ -327,30 +327,21 @@
         <div class="slider"><label for="shift">Shift colours <output id="shift-o">0%</output></label><input id="shift" data-origin="start" type="range" min="0" max="100" value="0" /></div>
       </div>
       <div class="group" id="sec-light">
-        <h2>Surface <button class="link-btn" type="button" id="surface-reset">Reset</button></h2>
-        <div class="chips" id="materials" role="radiogroup" aria-label="Material">
-          <button type="button" role="radio" data-mat="soft">Soft glow</button>
-          <button type="button" role="radio" data-mat="glaze">Glaze</button>
-          <button type="button" role="radio" data-mat="satin">Satin</button>
-          <button type="button" role="radio" data-mat="metal">Metal</button>
-          <button type="button" role="radio" data-mat="pearl">Pearl</button>
-        </div>
+        <h2>Light and depth <button class="link-btn" type="button" id="surface-reset">Reset</button></h2>
         <div class="light">
           <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Light direction" aria-valuemin="0" aria-valuemax="360" aria-valuenow="45"><i></i></div>
           <div class="stack">
-            <div class="slider"><label for="height">Depth <output id="height-o">Default</output></label><input id="height" type="range" min="-100" max="100" value="0" /></div>
-            <div class="slider"><label for="elev">Light height <output id="elev-o">Default</output></label><input id="elev" type="range" min="-100" max="100" value="0" /></div>
+            <div class="slider"><label for="height">Relief <output id="height-o">Default</output></label><input id="height" type="range" min="-100" max="100" value="0" /></div>
+            <div class="slider"><label for="elev">Glow <output id="elev-o">Default</output></label><input id="elev" type="range" min="-100" max="100" value="0" /></div>
           </div>
         </div>
-        <div class="slider"><label for="gloss">Gloss <output id="gloss-o">Default</output></label><input id="gloss" type="range" min="-100" max="100" value="0" /></div>
-        <div class="slider"><label for="metal">Metallic <output id="metal-o">Default</output></label><input id="metal" type="range" min="-100" max="100" value="0" /></div>
       </div>
       <div class="group" id="sec-picture">
         <h2>Picture <button class="link-btn" type="button" id="picture-reset">Reset</button></h2>
         <div class="slider"><label for="bright">Brightness <output id="bright-o">Default</output></label><input id="bright" type="range" min="-100" max="100" value="0" /></div>
         <div class="slider"><label for="contrast">Contrast <output id="contrast-o">Default</output></label><input id="contrast" type="range" min="-100" max="100" value="0" /></div>
         <div class="slider"><label for="sat">Saturation <output id="sat-o">Default</output></label><input id="sat" type="range" min="-100" max="100" value="0" /></div>
-        <div class="slider"><label for="sharp">Sharpness <output id="sharp-o">Default</output></label><input id="sharp" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="sharp">Sharpness <output id="sharp-o">Default</output></label><input id="sharp" data-origin="start" type="range" min="0" max="100" value="0" /></div>
         <div class="slider"><label for="spread">Colour spread <output id="spread-o">Default</output></label><input id="spread" type="range" min="-100" max="100" value="0" /></div>
         <div class="row"><span>Smooth edges</span><div class="chips" role="radiogroup" aria-label="Samples per pixel" id="aa"><button type="button" role="radio" data-aa="2" aria-checked="false">Fast</button><button type="button" role="radio" data-aa="4" aria-checked="true">Best</button></div></div>
       </div>
@@ -407,28 +398,27 @@
         });
         const $ = (id) => document.getElementById(id);
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const fmtZ = (z) => '×' + (z < 10 ? z.toFixed(1).replace(/\.0$/, '') : Math.round(z).toLocaleString('en-US'));
+        const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+        const fmtZ = (z) => {
+          if (z < 10) return '×' + z.toFixed(1).replace(/\.0$/, '');
+          if (z < 1e6) return '×' + Math.round(z).toLocaleString('en-US');
+          const e = Math.floor(Math.log10(z)), m = z / 10 ** e;
+          return '×' + m.toFixed(1).replace(/\.0$/, '') + '·10' + String(e).split('').map((d) => SUP[+d]).join('');
+        };
         const cfmt = (x, y) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(3)} ${y < 0 ? '−' : '+'} ${Math.abs(y).toFixed(3)}i`;
 
         // ---------- The specimen ----------
         const HOME = { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.55, 0], zoom: 1, c: [-0.123, 0.745] };
-        const MATERIALS = {
-          glaze: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, glaze: true },
-          satin: { height: 0.9, gloss: 14, metal: 0.25, elevation: 1.0 },
-          metal: { height: 0.7, gloss: 36, metal: 0.75, elevation: 1.1 },
-          pearl: { height: 1.05, gloss: 70, metal: 0.35, elevation: 1.3 },
-        };
-        const PICTURE = { brightness: 0, contrast: 1.05, saturation: 1.05 };
         // Open inside the set, not on the whole of it: a baby Mandelbrot wrapped
         // in gilded filigree, ×320 deep. "Back to the whole set" still goes HOME.
-        const OPEN = { center: [-1.25616, 0.38058], zoom: 320 };
-        const S = { ...HOME, ...OPEN, iter: 1600, relief: 0.85, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0.5, aa: 4, spread: 1, mat: 'glaze', material: { ...MATERIALS.glaze, ...PICTURE } };
+        const OPEN = { center: HOME.center, zoom: HOME.zoom };
+        const S = { ...HOME, iter: 500, relief: 0.65, glow: 0, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0, aa: 4, spread: 1, classic: true, picture: { brightness: 0, contrast: 1, saturation: 1 } };
         const main = createFractal($('main'), { ...S, animate: 'none', live: true });
-        const autoIter = () => Math.round(Math.min(4000, 600 + 380 * Math.log10(Math.max(1, S.zoom))));
+        const autoIter = () => Math.round(Math.min(4000, 500 + 380 * Math.log10(Math.max(1, S.zoom))));
         function apply(patch = {}) {
           Object.assign(S, patch);
           if (S.auto) S.iter = autoIter();
-          main.set({ ...S, palette: S.palette === 'jewel' ? null : S.palette, material: S.mat === 'soft' ? null : { ...S.material } });
+          main.set({ ...S, palette: S.palette === 'jewel' ? null : S.palette, material: null });
           readouts();
         }
         const history = [];
@@ -460,7 +450,7 @@
             b.setAttribute('aria-label', `${p.name}${p.got ? ', found' : ''}`);
             b.addEventListener('click', () => flyTo(p.v));
             placesEl.append(b);
-            createFractal(b.querySelector('canvas'), { animate: 'none', iter: 1200, relief: 0.6, crisp: 0.5, material: { ...MATERIALS.glaze, ...PICTURE }, ...p.v });
+            createFractal(b.querySelector('canvas'), { animate: 'none', iter: 1200, relief: 0.6, crisp: 0.5, classic: true, ...p.v });
           }
         }
         renderPlaces();
@@ -563,17 +553,33 @@
         });
         cv.addEventListener('pointerup', () => { drag = null; cv.classList.remove('dragging'); checkPlaces(); });
         let wheelT = 0;
+        // The deep-zoom engine holds to ×10 trillion for the plain z² + c sets;
+        // variants and higher powers iterate directly and stop at ×200,000.
+        const maxZoom = () => ((S.power || 2) === 2 && S.variant === 'mandelbrot' ? 1e13 : 2e5);
+        // Wheel steps set a target; the view eases toward it each frame about the
+        // point under the cursor, so a flick of the wheel is one smooth glide.
+        let glide = null, glideRaf = 0;
         cv.addEventListener('wheel', (e) => {
           e.preventDefault();
           fadeHint();
-          const k = Math.exp(-e.deltaY * 0.0015);
-          const [wx, wy] = worldAt(e.clientX, e.clientY);
-          const z = Math.min(2e5, Math.max(0.4, S.zoom * k));
-          const f = S.zoom / z;
-          apply({ zoom: z, center: [wx + (S.center[0] - wx) * f, wy + (S.center[1] - wy) * f] });
+          const k = Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0028);
+          if (!glide) glide = { z: S.zoom };
+          glide.w = worldAt(e.clientX, e.clientY);
+          glide.z = Math.min(maxZoom(), Math.max(0.4, glide.z * k));
+          if (!glideRaf) glideRaf = requestAnimationFrame(glideStep);
           clearTimeout(wheelT);
-          wheelT = setTimeout(checkPlaces, 250);
+          wheelT = setTimeout(checkPlaces, 400);
         }, { passive: false });
+        function glideStep() {
+          glideRaf = 0;
+          if (!glide) return;
+          const r = Math.log(glide.z / S.zoom);
+          const z = Math.abs(r) < 0.002 ? glide.z : S.zoom * Math.exp(r * 0.28);
+          const f = S.zoom / z, [wx, wy] = glide.w;
+          apply({ zoom: z, center: [wx + (S.center[0] - wx) * f, wy + (S.center[1] - wy) * f] });
+          if (z === glide.z) glide = null;
+          else glideRaf = requestAnimationFrame(glideStep);
+        }
 
         // ---------- Finding detail: where a moving camera should head ----------
         // Samples the view on a coarse grid and scores each cell by how sharply the
@@ -592,7 +598,7 @@
           return max;
         }
         function findDetail(center, span, { julia = S.mode === 'julia', c = S.c, variant = S.variant, prefer = 'edge' } = {}) {
-          const N = 41, max = Math.min(900, S.iter), h = span / (N - 1);
+          const N = 41, max = Math.min(2000, S.iter), h = span / (N - 1);
           const g = new Float32Array(N * N);
           for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) g[j * N + i] = escapeCount(center[0] - span / 2 + i * h, center[1] - span / 2 + j * h, julia, c, variant, S.power, max);
           let best = null, bestScore = 0;
@@ -623,7 +629,7 @@
           cancelAnimationFrame(motionRaf);
           wake();
           if (m === 'still' || reduced) return;
-          let aim = null, aimAt = 0, orbit = null;
+          let aim = null, aimAt = 0, orbit = null, vel = [0, 0];
           if (m === 'dive') aim = findDetail(S.center, viewSpan());
           if (m === 'morph') {
             remember();
@@ -645,10 +651,14 @@
             last = now;
             const k = (now - t0) / 1000;
             if (mode === 'dive') {
-              if (now - aimAt > 600) { aim = findDetail(S.center, viewSpan()) || aim; aimAt = now; }
-              const follow = 1 - Math.exp(-dt * 1.6);
-              const center = aim ? [S.center[0] + (aim[0] - S.center[0]) * follow, S.center[1] + (aim[1] - S.center[1]) * follow] : S.center;
-              apply({ center, zoom: Math.min(2e5, S.zoom * Math.exp(dt * 0.4)) });
+              // Hold one target until the camera reaches it, then pick the next.
+              // The centre rides a critically damped spring, so it never jerks.
+              const span = viewSpan();
+              if (!aim || Math.hypot(aim[0] - S.center[0], aim[1] - S.center[1]) < span * 0.06 || now - aimAt > 5000) { aim = findDetail(S.center, span) || aim; aimAt = now; }
+              for (let i = 0; i < 2; i++) { const a = (aim ? aim[i] - S.center[i] : 0) * 2.2 * 2.2 - 2 * 2.2 * vel[i]; vel[i] += a * dt; }
+              const z = Math.min(maxZoom(), S.zoom * Math.exp(dt * 0.45));
+              apply({ center: [S.center[0] + vel[0] * dt, S.center[1] + vel[1] * dt], zoom: z });
+              if (z >= maxZoom()) setMotion('still');
             }
             if (mode === 'drift') main.set({ rot: Math.sin(k * 0.15) * 0.25, zoom: S.zoom * Math.exp(0.12 * Math.sin(k * 0.2)) });
             if (mode === 'morph') apply({ c: [orbit.c[0] + orbit.r * Math.cos(k * 0.5), orbit.c[1] + orbit.r * Math.sin(k * 0.5)] });
@@ -771,8 +781,6 @@
         const CTRL = {
           height: { part: 'surface' },
           elev: { part: 'surface' },
-          gloss: { part: 'surface' },
-          metal: { part: 'surface' },
           bright: { part: 'picture' },
           contrast: { part: 'picture' },
           sat: { part: 'picture' },
@@ -782,18 +790,15 @@
         S.adj = Object.fromEntries(Object.keys(CTRL).map((k) => [k, 0]));
         function derive() {
           const a = S.adj, k = (v) => v / 100;
-          const B = MATERIALS[S.mat === 'soft' ? 'glaze' : S.mat];
-          S.material = {
-            ...B,
-            height: B.height * 2 ** -k(a.height),
-            elevation: B.elevation * 2 ** (0.8 * k(a.elev)),
-            gloss: B.gloss * 3 ** k(a.gloss),
-            metal: Math.min(1, Math.max(0, B.metal + 0.5 * k(a.metal))),
-            brightness: PICTURE.brightness + 0.25 * k(a.bright),
-            contrast: PICTURE.contrast * 2 ** (0.6 * k(a.contrast)),
-            saturation: PICTURE.saturation * (a.sat < 0 ? 1 + k(a.sat) : 1 + 1.2 * k(a.sat)),
+          // the observatory look: relief 65% and no halo stretch at the centre
+          S.relief = Math.min(1, Math.max(0, 0.65 + (a.height >= 0 ? 0.35 : 0.65) * k(a.height)));
+          S.glow = 0.55 * k(a.elev);
+          S.picture = {
+            brightness: 0.25 * k(a.bright),
+            contrast: 2 ** (0.6 * k(a.contrast)),
+            saturation: a.sat < 0 ? 1 + k(a.sat) : 1 + 1.2 * k(a.sat),
           };
-          S.crisp = Math.min(1, Math.max(0, 0.5 + k(a.sharp) / 2));
+          S.crisp = k(a.sharp);
           S.spread = 2 ** k(a.spread);
         }
         function paintSlider(el) {
@@ -803,8 +808,7 @@
           el.style.setProperty('--hi', Math.max(50, pos) + '%');
         }
         function syncControls() {
-          for (const [id, c] of Object.entries(CTRL)) { const v = S.adj[id]; $(id).value = v; paintSlider($(id)); $(id + '-o').textContent = signed(v); $(id + '-o').classList.toggle('moved', v !== 0); $(id).disabled = S.mat === 'soft' && c.part === 'surface'; }
-          $('materials').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mat === S.mat)));
+          for (const [id, c] of Object.entries(CTRL)) { const v = S.adj[id]; $(id).value = v; paintSlider($(id)); $(id + '-o').textContent = signed(v); $(id + '-o').classList.toggle('moved', v !== 0); }
           $('aa').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.aa === S.aa)));
         }
         for (const id of Object.keys(CTRL)) {
@@ -812,16 +816,8 @@
           // double-click a slider to put it back to the designed look
           $(id).addEventListener('dblclick', () => { S.adj[id] = 0; derive(); syncControls(); apply(); });
         }
-        function setMaterial(m) {
-          S.mat = m;
-          for (const [id, c] of Object.entries(CTRL)) if (c.part === 'surface') S.adj[id] = 0;
-          derive();
-          syncControls();
-          apply();
-        }
-        $('materials').addEventListener('click', (e) => { const b = e.target.closest('[data-mat]'); if (b) setMaterial(b.dataset.mat); });
         $('aa').addEventListener('click', (e) => { const b = e.target.closest('[data-aa]'); if (b) { S.aa = +b.dataset.aa; syncControls(); apply(); } });
-        $('surface-reset').addEventListener('click', () => setMaterial('glaze'));
+        $('surface-reset').addEventListener('click', () => { for (const [id, c] of Object.entries(CTRL)) if (c.part === 'surface') S.adj[id] = 0; derive(); syncControls(); apply(); });
         $('picture-reset').addEventListener('click', () => { for (const [id, c] of Object.entries(CTRL)) if (c.part === 'picture') S.adj[id] = 0; derive(); syncControls(); apply(); });
         syncControls();
         $('auto').addEventListener('change', (e) => { S.auto = e.target.checked; $('iter').disabled = S.auto; apply(); });
@@ -937,8 +933,7 @@
         apply();
         selectType();
         setLight(0.8);
-        // arrive on the whole set, then dive straight into the opening view
-        if (!reduced) { apply({ zoom: 0.9, center: [-0.6, 0] }); setTimeout(() => flyTo({ mode: 'mandelbrot', variant: 'mandelbrot', ...OPEN }, 3800), 500); }
+        if (!reduced) { apply({ zoom: 0.35, center: [-0.4, 0] }); setTimeout(() => flyTo({ mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.62, 0], zoom: 1.15 }, 2600), 400); }
       }
     </script>
   </body>

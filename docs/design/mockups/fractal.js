@@ -13,6 +13,13 @@ uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_lig
 uniform vec3 u_pal[4]; uniform vec3 u_inside; uniform float u_bail; uniform int u_pow;
 // Material (sandbox): a lit surface you could touch. u_mat 0 keeps the soft look.
 uniform vec2 u_band;
+// Perturbation deep zoom: a reference orbit computed in double precision on
+// the CPU; each pixel iterates only its tiny offset from it, so float32 holds
+// up far past the ×10,000 where direct iteration turns blocky and jumpy.
+uniform sampler2D u_ref; uniform int u_pert, u_reflen;
+// Classic: the original observatory look (palette wraps, dark inside).
+// Grade: brightness/contrast/saturation for any look.
+uniform int u_classic, u_grade;
 uniform float u_mat, u_height, u_gloss, u_metal, u_elev, u_bright, u_contrast, u_sat, u_spread;
 vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 out vec4 o;
@@ -26,7 +33,7 @@ vec3 pal(float t, bool dark){
   // One pass from the page colour into the structure, then the ramp swings
   // back and forth between the deep and bright stops. Deep basins keep their
   // colour instead of wrapping round to the page and reading as black holes.
-  t += u_shift;
+  if (u_classic == 1) t = fract(t + u_shift); else t += u_shift;
   if (t > 1.) t = .25 + .75 * abs(mod((t - 1.) / .75, 2.) - 1.);
   else if (t < 0.) t = fract(t);
   if (t < .25) return mix(a,b,smoothstep(0.,.25,t));
@@ -34,14 +41,91 @@ vec3 pal(float t, bool dark){
   if (t < .75) return mix(c,d,smoothstep(.5,.75,t));
   return mix(d,e,smoothstep(.75,1.,t));
 }
+// Sculpt: the set as solid metal standing on a dark field. Every filament is
+// a rounded tube a few pixels wide (radius from Depth), shaded with a real
+// normal across its width, so branches read as 3D wire even where they are
+// thinner than a pixel. The field takes slow cool bands from the escape speed,
+// with contact shadow and a shadow cast away from the light beside each tube.
+vec3 sculpt(bool inside, float n, float m2, vec2 z, vec2 dz, bool dark){
+  vec3 L = normalize(vec3(cos(u_light), sin(u_light), u_elev));
+  vec3 H = normalize(L + vec3(0., 0., 1.));
+  vec3 metal = pal(.80, dark), hi = pal(.97, dark);
+  float gl = u_gloss;
+  if (inside) {
+    // the body of the set: a solid plateau with a gentle dome toward its rim
+    // log|dz| climbs smoothly toward the rim; its slope bevels the edge and
+    // the core sinks slightly, like a cast medallion
+    float hgt = u_mode == 0 ? log(1. + length(dz)) : 0.;
+    vec2 g = vec2(dFdx(hgt), dFdy(hgt));
+    vec3 N = normalize(vec3(g * 1.4, 1.));
+    float df = max(dot(N, L), 0.);
+    float sp = pow(max(dot(N, H), 0.), gl) * (gl + 8.) / 30.;
+    // relative to the zoom, so the bowl reads the same at every depth
+    float core = u_mode == 0 ? smoothstep(.5, 4., hgt - log(1. + .5 / max(u_scale * min(u_res.x, u_res.y), 1e-30)) + 2.) : 1.;
+    vec3 body = mix(metal * .64 + pal(.32, dark) * .12, metal, core);
+    return body * (.25 + .8 * df) + sp * mix(vec3(1.,.97,.9), hi, u_metal);
+  }
+  float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
+  float de = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
+  float d = de / u_scale;
+  float r = 1.25 / max(u_height, .2);
+  vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y);
+  vec2 dir = length(zz) > 0. ? normalize(zz) : vec2(0., 1.);
+  // tube
+  float x = clamp(d / r, 0., .995);
+  vec3 Nt = normalize(vec3(dir * x, sqrt(1. - x * x)));
+  float dt = max(dot(Nt, L), 0.);
+  float st = pow(max(dot(Nt, H), 0.), gl) * (gl + 8.) / 22.;
+  // a metal mirrors its surroundings: the side turned to the sky picks up the
+  // bright stop, the side turned away the deep field colour
+  float sky = .5 + .5 * dot(Nt.xy, normalize(L.xy)) * (1. - Nt.z) + .3 * Nt.z;
+  vec3 env = mix(pal(.32, dark) * .6, hi, smoothstep(.2, 1., sky));
+  vec3 tube = mix(metal * (.12 + 1.05 * dt), env * metal * 1.6, .35 * u_metal)
+            + st * mix(vec3(1.,.97,.9), hi * 1.3, u_metal);
+  // field
+  float sp = u_spread > 0. ? u_spread : 1.;
+  float band = abs(fract(sqrt(max(s, 0.)) * .16 * sp + u_shift) - .5) * 2.;
+  vec3 field = mix(pal(.27, dark) * .8, pal(.47, dark) * 1.1, smoothstep(0., 1., band));
+  vec3 Nf = normalize(vec3(dir * .22, 1.));
+  field *= .55 + .55 * max(dot(Nf, L), 0.);
+  float ao = smoothstep(r, r + 4. + 3. * r, d);
+  float shd = (1. - smoothstep(r, r + 2.5 * r / max(u_elev, .3), d)) * smoothstep(-.1, .6, dot(-dir, normalize(L.xy)));
+  field *= mix(.18, 1., ao) * (1. - .55 * shd);
+  field += metal * .10 * exp(-d / 40.);
+  return mix(tube, field, smoothstep(r - .7, r + .7, d));
+}
 vec3 shade(vec2 px){
-  vec2 q = (px - .5*u_res) * u_scale;
+  vec2 off = (px - .5*u_res) * u_scale;
   float cs = cos(u_rot), sn = sin(u_rot);
-  q = vec2(cs*q.x - sn*q.y, sn*q.x + cs*q.y) + u_center;
+  off = vec2(cs*off.x - sn*off.y, sn*off.x + cs*off.y);
+  vec2 q = off + u_center;
   vec2 z = u_mode == 1 ? q : vec2(0.);
   vec2 c = u_mode == 1 ? u_c : q;
   vec2 dz = u_mode == 1 ? vec2(1.,0.) : vec2(0.);
   float n = 0.; float m2 = 0.; float trap = 0.;
+  if (u_pert == 1) {
+    // z = Z_m + d, where Z is the reference orbit. When the pixel's own orbit
+    // gets closer to 0 than its offset (or the reference runs out), rebase onto
+    // the start of the reference so the offset stays small and exact.
+    vec2 Z0 = texelFetch(u_ref, ivec2(0, 0), 0).xy;
+    vec2 d = u_mode == 1 ? off : vec2(0.);
+    vec2 dc = u_mode == 1 ? vec2(0.) : off;
+    int m = 0;
+    z = Z0 + d;
+    for (int i = 0; i < 4000; i++) {
+      if (i >= u_iter) break;
+      vec2 Z = texelFetch(u_ref, ivec2(m, 0), 0).xy;
+      dz = 2. * cm(z, dz) + (u_mode == 1 ? vec2(0.) : vec2(1.,0.));
+      d = 2. * cm(Z, d) + cm(d, d) + dc;
+      m++;
+      z = texelFetch(u_ref, ivec2(m, 0), 0).xy + d;
+      m2 = dot(z,z);
+      trap += sqrt(m2);
+      if (m2 > u_bail) break;
+      n += 1.;
+      if (m2 < dot(d, d) || m >= u_reflen - 1) { d = z - Z0; m = 0; }
+    }
+  } else {
   for (int i = 0; i < 4000; i++) {
     if (i >= u_iter) break;
     if (u_var == 1) z = abs(z); else if (u_var == 2) z.y = -z.y;
@@ -55,10 +139,13 @@ vec3 shade(vec2 px){
     if (m2 > u_bail) break;
     n += 1.;
   }
+  }
   bool dark = u_dark == 1;
   vec3 bg = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
+  if (u_mat > 2.5) return sculpt(n >= float(u_iter), n, m2, z, dz, dark);
   if (n >= float(u_iter)) {
     if (u_inside.x >= 0.) return u_inside;
+    if (u_classic == 1) return dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26);
     // The inside is a body, not a hole: shade it from the orbit's average
     // radius. Inside the set that average settles smoothly (no creases), so
     // the fill gets soft rounded form, lit like the outside and drawn from the
@@ -177,7 +264,7 @@ void main(){
   vec3 col = shade(f + vec2(-.25,-.25)) + shade(f + vec2(.25,.25));
   if (u_aa > 2) col += shade(f + vec2(.25,-.25)) + shade(f + vec2(-.25,.25));
   col /= u_aa > 2 ? 4. : 2.;
-  if (u_mat > 0.) {
+  if (u_mat > 0. || u_grade == 1) {
     // grade: brightness, contrast about mid-grey, saturation about luma
     col = (col - .5) * u_contrast + .5 + u_bright;
     float y = dot(col, vec3(.2126,.7152,.0722));
@@ -190,6 +277,8 @@ void main(){
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const PALETTES = {
     jewel: null,
+    // gilt: a cool deep-water field under polished gold (sandbox default)
+    gilt: ['#0b2230', '#1d5468', '#d9a03c', '#fff0c8'].map(hex),
     gilded: ['#3a1650', '#9b5fa3', '#f2c1b5', '#d9a431'].map(hex),
     wine: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'].map(hex),
     ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'].map(hex),
@@ -313,8 +402,40 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_mat', 'u_height', 'u_gloss', 'u_metal', 'u_elev', 'u_bright', 'u_contrast', 'u_sat', 'u_spread', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow', 'u_band']) U[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_mat', 'u_height', 'u_gloss', 'u_metal', 'u_elev', 'u_bright', 'u_contrast', 'u_sat', 'u_spread', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow', 'u_band', 'u_ref', 'u_pert', 'u_reflen', 'u_classic', 'u_grade']) U[n] = gl.getUniformLocation(pr, n);
 
+    // Reference orbit in double precision at the view centre (z0 = 0, c = centre
+    // for Mandelbrot; z0 = centre, c = seed for Julia), uploaded as an RG32F row.
+    const refTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, refTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const refBuf = new Float32Array(4096 * 2);
+    let refKey = '', refLen = 1;
+    function refOrbit(st) {
+      const jul = st.mode === 'julia';
+      const key = [jul, st.center[0], st.center[1], st.c[0], st.c[1], st.iter].join();
+      if (key === refKey) return refLen;
+      let zx = jul ? st.center[0] : 0, zy = jul ? st.center[1] : 0;
+      const cx = jul ? st.c[0] : st.center[0], cy = jul ? st.c[1] : st.center[1];
+      const max = Math.min(st.iter, 4094);
+      refBuf[0] = zx; refBuf[1] = zy;
+      let i = 1;
+      for (; i <= max; i++) {
+        const t = zx * zx - zy * zy + cx;
+        zy = 2 * zx * zy + cy;
+        zx = t;
+        refBuf[2 * i] = zx; refBuf[2 * i + 1] = zy;
+        if (zx * zx + zy * zy > 1e6) { i++; break; }
+      }
+      refLen = i;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, refTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 4096, 1, 0, gl.RG, gl.FLOAT, refBuf);
+      refKey = key;
+      return refLen;
+    }
     let target = st.c.slice();
     let vel = [0, 0];
     let visible = true;
@@ -341,8 +462,9 @@ void main(){
       let rot = st.rot;
       if (st.animate === 'drift' && !reduced()) {
         const k = (time - t0) / 1000;
-        zoom = st.zoom * Math.exp(0.35 * Math.sin(k * 0.05));
-        rot = st.rot + Math.sin(k * 0.03) * 0.12;
+        // a slow breath, not a ride: under 8% zoom and 2° of turn, over minutes
+        zoom = st.zoom * Math.exp(0.08 * Math.sin(k * 0.025));
+        rot = st.rot + Math.sin(k * 0.015) * 0.035;
       }
       gl.viewport(0, 0, w, h);
       gl.uniform2f(U.u_res, w, h);
@@ -361,7 +483,7 @@ void main(){
       gl.uniform1f(U.u_crisp, st.crisp || 0);
       gl.uniform1i(U.u_aa, st.aa || 2);
       const m = st.material;
-      gl.uniform1f(U.u_mat, m ? (m.glaze ? 2 : 1) : 0);
+      gl.uniform1f(U.u_mat, m ? (m.sculpt ? 3 : m.glaze ? 2 : 1) : 0);
       if (m) {
         gl.uniform1f(U.u_height, m.height ?? 0.7);
         gl.uniform1f(U.u_gloss, m.gloss ?? 30);
@@ -371,6 +493,14 @@ void main(){
         gl.uniform1f(U.u_contrast, m.contrast ?? 1);
         gl.uniform1f(U.u_sat, m.saturation ?? 1);
       }
+      gl.uniform1i(U.u_classic, st.classic ? 1 : 0);
+      const pic = !m && st.picture;
+      gl.uniform1i(U.u_grade, pic ? 1 : 0);
+      if (pic) {
+        gl.uniform1f(U.u_bright, pic.brightness ?? 0);
+        gl.uniform1f(U.u_contrast, pic.contrast ?? 1);
+        gl.uniform1f(U.u_sat, pic.saturation ?? 1);
+      }
       gl.uniform1f(U.u_spread, st.spread || 1);
       const pl = typeof st.palette === 'string' ? PALETTES[st.palette] : st.palette;
       gl.uniform1i(U.u_custom, pl ? 1 : 0);
@@ -379,6 +509,13 @@ void main(){
       gl.uniform1f(U.u_bail, (st.bailout || 256) ** 2);
       gl.uniform1i(U.u_pow, st.power || 2);
       if (pl) gl.uniform3fv(U.u_pal, pl.flat());
+      // perturbation for the plain quadratic sets; variants and powers iterate directly
+      const pert = (st.power || 2) === 2 && (!st.variant || st.variant === 'mandelbrot');
+      gl.uniform1i(U.u_pert, pert ? 1 : 0);
+      if (pert) {
+        gl.uniform1i(U.u_reflen, refOrbit(st));
+        gl.uniform1i(U.u_ref, 0);
+      }
       const bd = m && m.glaze ? band(st, zoom, rot, w, h) : [0, 1];
       gl.uniform2f(U.u_band, bd[0], bd[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -389,7 +526,7 @@ void main(){
       if (time - last >= 1000 / st.fps - 1) {
         // critically damped spring toward the pointer target (about 1.5 s)
         const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
-        const w = 4.2;
+        const w = 1.6; // slow, soft follow
         for (let i = 0; i < 2; i++) {
           const a = w * w * (target[i] - st.c[i]) - 2 * w * vel[i];
           vel[i] += a * dt;

@@ -628,9 +628,11 @@
         addEventListener('pointermove', (e) => {
           const tx = e.clientX / innerWidth;
           const ty = e.clientY / innerHeight;
-          hero.follow(tx * 0.35 + 0.42, 1 - ty);
-          const th = (tx * 0.35 + 0.42) * Math.PI * 2;
-          const r = 0.75 + 0.05 * (1 - ty);
+          // a gentle nudge, not a reshuffle: the pointer moves c through a
+          // narrow arc, so the hero shifts slowly instead of swirling
+          hero.follow(tx * 0.06 + 0.44, (1 - ty) * 0.3 + 0.55);
+          const th = (tx * 0.06 + 0.44) * Math.PI * 2;
+          const r = 0.75 + 0.05 * ((1 - ty) * 0.3 + 0.55);
           const re = r * Math.cos(th);
           const im = r * Math.sin(th);
           out.textContent = `c = ${fmt(re)} ${im < 0 ? '−' : '+'} ${Math.abs(im).toFixed(3)}i`;
