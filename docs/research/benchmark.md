@@ -4,13 +4,13 @@ _Desk benchmark, 2026-12-09. Browser tools were assessed from their public pages
 
 Scores are 1–5 (5 = best in class).
 
-| Tool | Kind | First minute | Speed | Beauty | Teaching | Export / video | Notes |
-|---|---|---|---|---|---|---|---|
-| Zooming Fractal (zoomingfractal / saascity listing) | Web, WebGL | 4 | 4 | 3 | 1 | 2 | Instant zoom, few controls; f32 only so it goes blocky near 1e5; no lessons; screenshot only |
-| Mandelbrot.site (rosslh) | Web, Rust→WASM tiles | 3 | 3 | 3 | 1 | 3 | Deep zoom via arbitrary precision on CPU, tile map UI (Leaflet); slow at depth; image export; no video |
-| Shadertoy fractal shaders | Web, WebGL demos | 3 | 5 | 5 | 1 | 1 | Gorgeous but code-first; no controls for non-coders; float precision only |
-| Kalles Fraktaler 2+ | Windows desktop | 1 | 5 | 3 | 1 | 5 | Perturbation + series approximation to 1e100000+; zoom movies via KF frames + external tools; install, Windows only, expert UI |
-| Ultra Fractal 6 | Desktop (paid, ~$69–$159) | 2 | 4 | 5 | 3 | 5 | Layers, formula library, animation/keyframes, built-in tutorials; paid, desktop-only, steep learning curve |
+| Tool                                                | Kind                      | First minute | Speed | Beauty | Teaching | Export / video | Notes                                                                                                                          |
+| --------------------------------------------------- | ------------------------- | ------------ | ----- | ------ | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Zooming Fractal (zoomingfractal / saascity listing) | Web, WebGL                | 4            | 4     | 3      | 1        | 2              | Instant zoom, few controls; f32 only so it goes blocky near 1e5; no lessons; screenshot only                                   |
+| Mandelbrot.site (rosslh)                            | Web, Rust→WASM tiles      | 3            | 3     | 3      | 1        | 3              | Deep zoom via arbitrary precision on CPU, tile map UI (Leaflet); slow at depth; image export; no video                         |
+| Shadertoy fractal shaders                           | Web, WebGL demos          | 3            | 5     | 5      | 1        | 1              | Gorgeous but code-first; no controls for non-coders; float precision only                                                      |
+| Kalles Fraktaler 2+                                 | Windows desktop           | 1            | 5     | 3      | 1        | 5              | Perturbation + series approximation to 1e100000+; zoom movies via KF frames + external tools; install, Windows only, expert UI |
+| Ultra Fractal 6                                     | Desktop (paid, ~$69–$159) | 2            | 4     | 5      | 3        | 5              | Layers, formula library, animation/keyframes, built-in tutorials; paid, desktop-only, steep learning curve                     |
 
 Supporting evidence: [Ultra Fractal features](https://ultrafractal.com/features.html), [Ultra Fractal animation rendering](https://www.ultrafractal.com/help/exporting/renderinganimations.html), [kf-extras](https://en.wikibooks.org/wiki/Fractals/kf-extras), [Mandelbrot.site source](https://github.com/rosslh/Mandelbrot.site), [WebGL deep zoom write-up](https://dev.to/pavkode/webgl-mandelbrot-explorer-efficient-deep-zooming-1014-in-browser-with-optimized-rendering-1ja).
 
