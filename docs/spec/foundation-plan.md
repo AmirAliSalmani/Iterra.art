@@ -28,7 +28,7 @@ Country
  | Not shared. We pick providers that work worldwide; checking local rules on crypto income stays with you
  | 
 Look
- | Light by default: clean white background, colourful fractals, slow movement. Dark mode as an option
+ | Dark by default (changed 2026-12-09: the white background strained the eyes): a deep violet night background, colourful fractals, slow movement. A dimmer warm light theme is one click away
  | 
 UI bar
  | Clean, niche and outstanding: something that touches people and keeps them entertained
@@ -178,7 +178,7 @@ Accent colour
  | Deep violet for buttons and links, gold for highlights
  | 
 Background
- | Warm off-white; dark mode follows the device, with a manual switch
+ | Deep violet night by default on every device (owner decision 2026-12-09); a dimmer warm off-white light theme with a manual switch
  | 
 Fonts
  | Elegant serif for headings (Fraunces), clean sans-serif for text (Inter); both free

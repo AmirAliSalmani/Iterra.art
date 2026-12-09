@@ -1,6 +1,6 @@
 # Iterra design system
 
-Status: **proposed, awaiting owner approval** (sent 2026-12-09).
+Status: **approved with one change** (2026-12-09): dark is the default theme on every device; the light theme stays as an option with dimmer paper.
 Live review board: https://claude.ai/artifact/74yC4F28FvYj8iEfgpyvP7 (home, lesson and sandbox, desktop and phone, light and dark).
 Source of the mock-ups: `docs/design/mockups/` (open `index.html`).
 
@@ -42,4 +42,4 @@ Wordmark "Iterra" in Fraunces 600 plus the spiral mark. The mark is traced from 
 
 - Self-critique pass (2026-12-09): moved the hero fractal off the headline, fixed caption specificity, aligned footer to the content grid, fixed the phone header and the phone lesson figure, shared one WebGL context for still images so thumbnails never exhaust GPU contexts, reworked the colour mapping to log scale so deep views keep their jewel tones.
 - Accessibility checks: contrast pairs enforced by test; every canvas has `role="img"` and a description; visible focus ring (`--focus`); skip link; 44 px targets; reduced motion respected.
-- Owner approval: _pending_.
+- Owner approval (2026-12-09): "Approve with small changes". The white background strained their eyes, so the site now opens dark on every device, and the light paper was dimmed from L 0.985 to 0.945 (surface 0.975). Everything else approved as shown.

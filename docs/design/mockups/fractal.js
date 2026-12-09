@@ -13,7 +13,7 @@ uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot; uniform int u_m
 out vec4 o;
 vec3 pal(float t, bool dark){
   // jewel: paper -> deep teal -> violet -> gold -> paper (OKLab-ish stops, linear here)
-  vec3 a = dark ? vec3(.09,.075,.12) : vec3(.985,.972,.945);
+  vec3 a = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
   vec3 b = vec3(.03,.36,.40);
   vec3 c = vec3(.33,.13,.55);
   vec3 d = vec3(.89,.67,.24);
@@ -45,7 +45,7 @@ vec3 shade(vec2 px){
   float t = log(1. + max(s, 0.)) * .34;
   // fade the far exterior into the page so the set floats on paper
   float edge = smoothstep(0., 9., s);
-  return mix(dark ? vec3(.09,.075,.12) : vec3(.985,.972,.945), pal(t + .02, dark), edge);
+  return mix(dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878), pal(t + .02, dark), edge);
 }
 void main(){
   vec2 f = gl_FragCoord.xy;
@@ -253,8 +253,7 @@ void main(){
       return null;
     }
   })();
-  const sysDark = matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.classList.toggle('dark', stored ? stored === 'dark' : sysDark);
+  document.documentElement.classList.toggle('dark', stored ? stored === 'dark' : true); // dark by default
   window.iterraToggleTheme = () => {
     const d = !document.documentElement.classList.contains('dark');
     document.documentElement.classList.toggle('dark', d);

@@ -56,9 +56,9 @@
   color-scheme: light;
 
   /* Colour — light (default). Warm paper, violet ink, gold light. */
-  --paper: oklch(0.985 0.008 85);
-  --paper-deep: oklch(0.955 0.012 85);
-  --surface-solid: oklch(0.995 0.004 85);
+  --paper: oklch(0.945 0.012 85);
+  --paper-deep: oklch(0.915 0.015 85);
+  --surface-solid: oklch(0.975 0.006 85);
   --ink: oklch(0.22 0.025 300);
   --ink-soft: oklch(0.45 0.025 300);
   --accent: oklch(0.42 0.17 300);
@@ -74,9 +74,9 @@
   --focus: oklch(0.5 0.2 300);
 
   /* Glass panels float over live fractals. */
-  --surface: oklch(0.995 0.004 85 / 0.78);
+  --surface: oklch(0.975 0.006 85 / 0.8);
   --surface-blur: 18px;
-  --scrim: oklch(0.985 0.008 85 / 0.72);
+  --scrim: oklch(0.945 0.012 85 / 0.72);
 
   /* Type. Fraunces for headings (optical size on), Inter for everything else. */
   --font-display: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
