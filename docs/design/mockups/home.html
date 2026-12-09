@@ -37,7 +37,7 @@
         inset: 0;
         z-index: -1;
         background:
-          radial-gradient(120% 70% at 0% 100%, var(--scrim) 0%, transparent 60%),
+          linear-gradient(90deg, var(--paper) 0%, color-mix(in oklab, var(--paper) 88%, transparent) 30%, color-mix(in oklab, var(--paper) 40%, transparent) 46%, transparent 62%),
           linear-gradient(to top, var(--paper) 0%, transparent 22%);
         pointer-events: none;
       }
@@ -367,6 +367,7 @@
         .head-actions .btn-sm { display: none; }
       }
       @media (max-width: 760px) {
+        .hero::after { background: linear-gradient(to top, var(--paper) 0%, color-mix(in oklab, var(--paper) 90%, transparent) 38%, transparent 66%); }
         .tiles, .pro { grid-template-columns: 1fr; }
         .pro canvas { grid-column: 1; grid-row: 1; height: 16rem; }
         .pro-copy { grid-row: 2; }
@@ -615,8 +616,8 @@
         const hero = createFractal(document.getElementById('hero'), {
           mode: 'julia',
           c: [-0.79, 0.15],
-          zoom: matchMedia('(max-width: 760px)').matches ? 1.05 : 1.3,
-          center: matchMedia('(max-width: 760px)').matches ? [0, -0.75] : [-0.95, 0.04],
+          zoom: matchMedia('(max-width: 760px)').matches ? 1.9 : 2.2,
+          center: matchMedia('(max-width: 760px)').matches ? [0.05, -0.38] : [-0.72, 0.06],
           iter: 320,
           aa: 4,
           animate: 'drift',
@@ -668,7 +669,7 @@
           openBtn.setAttribute('aria-expanded', String(on));
           document.body.style.overflow = on ? 'hidden' : '';
           if (on) {
-            menuArt ??= createFractal(document.getElementById('menu-art'), { mode: 'julia', c: [-0.4, 0.6], zoom: 1.1, iter: 260, animate: 'drift', aa: 4 });
+            menuArt ??= createFractal(document.getElementById('menu-art'), { mode: 'julia', c: [-0.4, 0.6], zoom: 1.8, iter: 300, animate: 'drift', aa: 4, material: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, brightness: 0, contrast: 1.05, saturation: 1.1, glaze: true } });
             document.getElementById('menu-close').focus();
           } else openBtn.focus();
         };
@@ -717,7 +718,7 @@
 
         // ---------- Touch one: Julia ----------
         const jt = document.getElementById('t-julia');
-        const julia = createFractal(jt, { mode: 'julia', c: [-0.8, 0.156], zoom: 1.15, iter: 500, animate: 'follow', crisp: 0.5, aa: 2, material: SURFACE });
+        const julia = createFractal(jt, { mode: 'julia', c: [-0.8, 0.156], zoom: 2.7, iter: 500, animate: 'follow', crisp: 0.5, aa: 2, material: SURFACE });
         const jc = document.getElementById('t-julia-c');
         const f3 = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(3);
         const pick = (e) => {
@@ -806,12 +807,12 @@
         const FOUND = [
           ['Golden spiral', 'mira_k', { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 1500, palette: 'gilded' }],
           ['Elephant herd', 'tomasz', { mode: 'mandelbrot', center: [0.2925755, -0.0149977], zoom: 300 }],
-          ['Sea dragon', 'ana.lu', { mode: 'julia', c: [-0.8, 0.156], zoom: 1.6, center: [0.1, 0.1], palette: 'ocean' }],
+          ['Sea dragon', 'ana.lu', { mode: 'julia', c: [-0.8, 0.156], zoom: 4, center: [0.28, 0.05], palette: 'ocean' }],
           ['The Armada', 'fractalfox', { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22, palette: 'wine' }],
           ['Lightning tree', 'sol', { mode: 'mandelbrot', center: [-0.1011, 0.9563], zoom: 12, palette: 'opal' }],
-          ['Rabbit warren', 'quietgeo', { mode: 'julia', c: [-0.123, 0.745], zoom: 2.2, center: [0.2, 0.2] }],
+          ['Rabbit warren', 'quietgeo', { mode: 'julia', c: [-0.123, 0.745], zoom: 3.2, center: [0.2, 0.2] }],
           ['Double spiral', 'kenji', { mode: 'mandelbrot', center: [-0.7746, 0.1243], zoom: 400, palette: 'aurora' }],
-          ['Spiral galaxy', 'mira_k', { mode: 'julia', c: [0.285, 0.01], zoom: 1.4, palette: 'magma' }],
+          ['Spiral galaxy', 'mira_k', { mode: 'julia', c: [0.285, 0.01], zoom: 4, center: [0.1, 0.3], palette: 'magma' }],
         ];
         const reel = document.getElementById('reel');
         const item = ([name, by, v], dup) => `<li${dup ? ' aria-hidden="true"' : ''}><a href="./sandbox.html"${dup ? ' tabindex="-1"' : ''}><canvas></canvas><span class="cap"><strong>${name}</strong><span>${by}</span></span></a></li>`;
@@ -820,7 +821,7 @@
 
         // ---------- Pro art and the footer window ----------
         createFractal(document.getElementById('pro-art'), { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 70, iter: 1100, animate: 'none', palette: 'gilded', crisp: 0.5, aa: 4, material: SURFACE });
-        createFractal(document.getElementById('foot-art'), { mode: 'julia', c: [-0.70176, -0.3842], zoom: 1.5, iter: 320, animate: 'drift', aa: 2 });
+        createFractal(document.getElementById('foot-art'), { mode: 'julia', c: [-0.70176, -0.3842], zoom: 2.6, iter: 400, animate: 'drift', aa: 2, material: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, brightness: 0, contrast: 1.05, saturation: 1.1, glaze: true } });
 
         createFractal(document.getElementById('dive'), {
           mode: 'mandelbrot',
@@ -877,7 +878,7 @@
         // Tiny live thumbnails, rendered once (no animation).
         const T = {
           mand: { mode: 'mandelbrot', center: [-0.6, 0], zoom: 0.95 },
-          julia: { mode: 'julia', c: [-0.8, 0.156], zoom: 1.1 },
+          julia: { mode: 'julia', c: [-0.8, 0.156], zoom: 1.9 },
           ship: { mode: 'mandelbrot', variant: 'burningShip', center: [-0.45, -0.5], zoom: 1.1 },
           tri3: { mode: 'mandelbrot', variant: 'tricorn', center: [-0.3, 0], zoom: 1.1 },
         };

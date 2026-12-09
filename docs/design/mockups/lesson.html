@@ -377,8 +377,8 @@
           seahorse: { name: 'Seahorse Valley', v: { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 30, iter: 500 }, thumb: { center: [-0.7436, 0.1318], zoom: 260, iter: 800 } },
           spiral: { name: 'Spirals of spirals', v: { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 3000, iter: 1400 } },
           minibrot: { name: 'A copy of the whole set', v: { mode: 'mandelbrot', center: [-1.7549, 0], zoom: 90, iter: 600 } },
-          rabbit: { name: "Douady's rabbit", v: { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.15, iter: 300 } },
-          basilica: { name: 'The Basilica', v: { mode: 'julia', c: [-1, 0], center: [0, 0], zoom: 1.15, iter: 300 } },
+          rabbit: { name: "Douady's rabbit", v: { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.6, iter: 400 } },
+          basilica: { name: 'The Basilica', v: { mode: 'julia', c: [-1, 0], center: [0, 0], zoom: 1.5, iter: 400 } },
         };
         const got = new Set();
         const toastFig = createFractal($('toast-c'), { animate: 'none', ...PLACES.seahorse.v });
@@ -400,7 +400,7 @@
         // ---------- Hero: a Julia set that follows the pointer ----------
         // The pointer nudges c a little around a rich value, so the shape breathes but never falls apart.
         const HC = [-0.8, 0.156];
-        const hero = createFractal($('hero'), { mode: 'julia', c: HC.slice(), center: [-0.62, 0], zoom: 1.35, iter: 280, animate: 'drift', relief: 0.6 });
+        const hero = createFractal($('hero'), { mode: 'julia', c: HC.slice(), center: [-0.3, 0.03], zoom: 2.5, iter: 320, animate: 'drift', aa: 4, material: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, brightness: 0, contrast: 1.05, saturation: 1.1, glaze: true } });
         addEventListener('pointermove', (e) => {
           if (scrollY > innerHeight) return;
           const dx = e.clientX / innerWidth - 0.5, dy = e.clientY / innerHeight - 0.5;
@@ -614,7 +614,7 @@
         // ---------- Chapter 4: Julia explorer ----------
         const JV = { center: [-0.6, 0], zoom: 1.05 };
         createFractal($('jm'), { mode: 'mandelbrot', ...JV, iter: 300, animate: 'none', relief: 0.5 });
-        const jj = createFractal($('jj'), { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.15, iter: 300, animate: 'follow', relief: 0.6 });
+        const jj = createFractal($('jj'), { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.6, iter: 400, animate: 'follow', relief: 0.6 });
         const NAMED = [
           { id: 'rabbit', c: [-0.123, 0.745] },
           { id: 'basilica', c: [-1, 0] },
@@ -664,7 +664,7 @@
 
         // ---------- History thumbnails ----------
         const ERA = {
-          1: { mode: 'julia', c: [-0.4, 0.6], zoom: 1.1, iter: 120, palette: 'ink' },
+          1: { mode: 'julia', c: [-0.4, 0.6], zoom: 1.5, iter: 120, palette: 'ink' },
           2: { mode: 'mandelbrot', center: [-0.6, 0], zoom: 1.4, iter: 40, palette: 'ink' },
           3: { mode: 'mandelbrot', center: [-0.75, 0.1], zoom: 6, iter: 300, palette: 'wine' },
           4: { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 900, iter: 1200, relief: 0.6 },

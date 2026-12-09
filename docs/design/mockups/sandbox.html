@@ -136,7 +136,19 @@
       .slider { display: grid; gap: var(--space-1); }
       .slider label { display: flex; justify-content: space-between; font-size: var(--text-sm); font-weight: 550; }
       .slider output { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-weight: 500; }
-      .slider input { width: 100%; accent-color: var(--accent); }
+      /* Centred sliders: the middle is the designed look, so a fresh panel is a
+         row of thumbs all sitting at the centre tick. The fill grows from the
+         centre toward the thumb and shows how far you've moved from the default. */
+      .slider input { --lo: 50%; --hi: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 1.5rem; margin: 0; background: transparent; cursor: pointer; }
+      .slider input::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent calc(50% - 1px), color-mix(in oklab, var(--ink) 45%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(90deg, transparent var(--lo), var(--accent) var(--lo) var(--hi), transparent var(--hi)), color-mix(in oklab, var(--ink) 14%, transparent); }
+      .slider input::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent calc(50% - 1px), color-mix(in oklab, var(--ink) 45%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(90deg, transparent var(--lo), var(--accent) var(--lo) var(--hi), transparent var(--hi)), color-mix(in oklab, var(--ink) 14%, transparent); }
+      .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: calc(2px - 0.5rem); border-radius: 50%; background: var(--paper, #fff); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
+      .slider input::-moz-range-thumb { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--paper, #fff); border: 2px solid var(--accent); }
+      .slider input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+      .slider input:disabled { opacity: 0.4; cursor: not-allowed; }
+      .slider output.moved { color: var(--accent); }
+      .slider input[data-origin='start']::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) var(--hi), transparent var(--hi)), color-mix(in oklab, var(--ink) 14%, transparent); }
+      .slider input[data-origin='start']::-moz-range-track { background: linear-gradient(90deg, var(--accent) var(--hi), transparent var(--hi)), color-mix(in oklab, var(--ink) 14%, transparent); }
       .light { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-4); align-items: center; }
       .stack { display: grid; gap: var(--space-3); }
       .chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -312,7 +324,7 @@
       <div class="group" id="sec-colour">
         <h2>Colour</h2>
         <div class="palettes" id="palettes"></div>
-        <div class="slider"><label for="shift">Shift colours <output id="shift-o">0%</output></label><input id="shift" type="range" min="0" max="100" value="0" /></div>
+        <div class="slider"><label for="shift">Shift colours <output id="shift-o">0%</output></label><input id="shift" data-origin="start" type="range" min="0" max="100" value="0" /></div>
       </div>
       <div class="group" id="sec-light">
         <h2>Surface <button class="link-btn" type="button" id="surface-reset">Reset</button></h2>
@@ -326,25 +338,25 @@
         <div class="light">
           <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Light direction" aria-valuemin="0" aria-valuemax="360" aria-valuenow="45"><i></i></div>
           <div class="stack">
-            <div class="slider"><label for="height">Depth <output id="height-o">70%</output></label><input id="height" type="range" min="0" max="100" value="70" /></div>
-            <div class="slider"><label for="elev">Light height <output id="elev-o">55%</output></label><input id="elev" type="range" min="10" max="100" value="55" /></div>
+            <div class="slider"><label for="height">Depth <output id="height-o">Default</output></label><input id="height" type="range" min="-100" max="100" value="0" /></div>
+            <div class="slider"><label for="elev">Light height <output id="elev-o">Default</output></label><input id="elev" type="range" min="-100" max="100" value="0" /></div>
           </div>
         </div>
-        <div class="slider"><label for="gloss">Gloss <output id="gloss-o">55%</output></label><input id="gloss" type="range" min="0" max="100" value="55" /></div>
-        <div class="slider"><label for="metal">Metallic <output id="metal-o">75%</output></label><input id="metal" type="range" min="0" max="100" value="75" /></div>
+        <div class="slider"><label for="gloss">Gloss <output id="gloss-o">Default</output></label><input id="gloss" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="metal">Metallic <output id="metal-o">Default</output></label><input id="metal" type="range" min="-100" max="100" value="0" /></div>
       </div>
       <div class="group" id="sec-picture">
         <h2>Picture <button class="link-btn" type="button" id="picture-reset">Reset</button></h2>
-        <div class="slider"><label for="bright">Brightness <output id="bright-o">0</output></label><input id="bright" type="range" min="-30" max="30" value="0" /></div>
-        <div class="slider"><label for="contrast">Contrast <output id="contrast-o">105%</output></label><input id="contrast" type="range" min="60" max="160" value="105" /></div>
-        <div class="slider"><label for="sat">Saturation <output id="sat-o">105%</output></label><input id="sat" type="range" min="0" max="160" value="105" /></div>
-        <div class="slider"><label for="sharp">Sharpness <output id="sharp-o">50%</output></label><input id="sharp" type="range" min="0" max="100" value="50" /></div>
-        <div class="slider"><label for="spread">Colour spread <output id="spread-o">100%</output></label><input id="spread" type="range" min="40" max="200" value="100" /></div>
+        <div class="slider"><label for="bright">Brightness <output id="bright-o">Default</output></label><input id="bright" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="contrast">Contrast <output id="contrast-o">Default</output></label><input id="contrast" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="sat">Saturation <output id="sat-o">Default</output></label><input id="sat" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="sharp">Sharpness <output id="sharp-o">Default</output></label><input id="sharp" type="range" min="-100" max="100" value="0" /></div>
+        <div class="slider"><label for="spread">Colour spread <output id="spread-o">Default</output></label><input id="spread" type="range" min="-100" max="100" value="0" /></div>
         <div class="row"><span>Smooth edges</span><div class="chips" role="radiogroup" aria-label="Samples per pixel" id="aa"><button type="button" role="radio" data-aa="2" aria-checked="false">Fast</button><button type="button" role="radio" data-aa="4" aria-checked="true">Best</button></div></div>
       </div>
       <div class="group" id="sec-detail">
         <h2>Detail <label class="toggle"><input type="checkbox" id="auto" checked />Auto</label></h2>
-        <div class="slider"><label for="iter">Steps <output id="iter-o">600</output></label><input id="iter" type="range" min="50" max="4000" step="50" value="600" disabled /></div>
+        <div class="slider"><label for="iter">Steps <output id="iter-o">600</output></label><input id="iter" data-origin="start" type="range" min="50" max="4000" step="50" value="600" disabled /></div>
       </div>
       <div class="group">
         <div class="stepper"><span style="font-size: var(--text-sm); font-weight: 550">Power</span><div><button type="button" id="pw-" aria-label="Lower power">−</button><output id="pw">2</output><button type="button" id="pw+" aria-label="Raise power">+</button></div></div>
@@ -407,7 +419,10 @@
           pearl: { height: 1.05, gloss: 70, metal: 0.35, elevation: 1.3 },
         };
         const PICTURE = { brightness: 0, contrast: 1.05, saturation: 1.05 };
-        const S = { ...HOME, iter: 600, relief: 0.85, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0.5, aa: 4, spread: 1, mat: 'glaze', material: { ...MATERIALS.glaze, ...PICTURE } };
+        // Open inside the set, not on the whole of it: a baby Mandelbrot wrapped
+        // in gilded filigree, ×320 deep. "Back to the whole set" still goes HOME.
+        const OPEN = { center: [-1.25616, 0.38058], zoom: 320 };
+        const S = { ...HOME, ...OPEN, iter: 1600, relief: 0.85, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0.5, aa: 4, spread: 1, mat: 'glaze', material: { ...MATERIALS.glaze, ...PICTURE } };
         const main = createFractal($('main'), { ...S, animate: 'none', live: true });
         const autoIter = () => Math.round(Math.min(4000, 600 + 380 * Math.log10(Math.max(1, S.zoom))));
         function apply(patch = {}) {
@@ -428,8 +443,8 @@
           { id: 'lightning', f: 'mandelbrot', name: 'Lightning tree', v: { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.1011, 0.9563], zoom: 25 }, pct: 21 },
           { id: 'spiral', f: 'mandelbrot', name: 'Spirals of spirals', v: { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 3000 }, pct: 9 },
           { id: 'mini', f: 'mandelbrot', name: 'A tiny copy', v: { mode: 'mandelbrot', variant: 'mandelbrot', center: [-1.7549, 0], zoom: 90 }, got: true, pct: 44 },
-          { id: 'rabbit', f: 'julia', name: "Douady's rabbit", v: { mode: 'julia', variant: 'mandelbrot', c: [-0.123, 0.745], center: [0, 0], zoom: 1.2 }, pct: 52 },
-          { id: 'dragon', f: 'julia', name: 'Sea dragon', v: { mode: 'julia', variant: 'mandelbrot', c: [-0.8, 0.156], center: [0, 0], zoom: 1.3 }, pct: 23 },
+          { id: 'rabbit', f: 'julia', name: "Douady's rabbit", v: { mode: 'julia', variant: 'mandelbrot', c: [-0.123, 0.745], center: [-0.1, 0.1], zoom: 2.4 }, pct: 52 },
+          { id: 'dragon', f: 'julia', name: 'Sea dragon', v: { mode: 'julia', variant: 'mandelbrot', c: [-0.8, 0.156], center: [0.28, 0.05], zoom: 5 }, pct: 23 },
           { id: 'armada', f: 'ship', name: 'The Armada', v: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22 }, pct: 12 },
         ];
         const placesEl = $('places');
@@ -526,6 +541,7 @@
           $('match-hint').textContent = m > 90 ? 'You found it!' : m > 60 ? 'Very close now' : m > 30 ? 'Getting warmer' : 'Hint: start in Seahorse Valley';
           if (m > 92 && !won) { won = true; toast('Daily view matched', 'Come back tomorrow for a new one', TARGET); }
           $('iter').value = S.iter;
+          paintSlider($('iter'));
           $('iter-o').textContent = S.iter.toLocaleString('en-US');
           $('formula').innerHTML = S.mode === 'julia' ? `z → z<sup>${S.power}</sup> + c` : S.variant === 'burningShip' ? `z → (|x| + i|y|)<sup>${S.power}</sup> + c` : S.variant === 'tricorn' ? `z → z̄<sup>${S.power}</sup> + c` : `z → z<sup>${S.power}</sup> + c`;
         }
@@ -616,7 +632,7 @@
             const around = fromJulia ? S.c : S.center, span = fromJulia ? 0.12 : Math.min(1.2, viewSpan());
             const seed = findDetail(around, span, { julia: false, variant: fromJulia ? 'mandelbrot' : S.variant, prefer: 'seed' }) || findDetail(around, span, { julia: false, variant: fromJulia ? 'mandelbrot' : S.variant }) || around;
             orbit = { c: seed.slice(), r: Math.min(0.04, Math.max(0.004, span * 0.03)) };
-            apply({ mode: 'julia', variant: S.variant, c: seed.slice(), center: [0, 0], zoom: 1.05 });
+            apply({ mode: 'julia', variant: S.variant, c: seed.slice(), center: [0, 0], zoom: 1.7 });
             selectType();
             $('hint').textContent = `Morphing the shape for c = ${cfmt(seed[0], seed[1])}`;
             $('hint').style.opacity = 1;
@@ -643,7 +659,7 @@
         }
         $('motion').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMotion(mode === b.dataset.m && b.dataset.m !== 'still' ? 'still' : b.dataset.m); });
         addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setMotion(mode === 'dive' ? 'still' : 'dive'); } });
-        $('home').addEventListener('click', () => flyTo({ ...S, center: S.mode === 'julia' ? [0, 0] : HOME.center, zoom: S.mode === 'julia' ? 1.1 : 1 }));
+        $('home').addEventListener('click', () => flyTo({ ...S, center: S.mode === 'julia' ? [0, 0] : HOME.center, zoom: S.mode === 'julia' ? 1.2 : 1 }));
         $('undo').addEventListener('click', () => { const v = history.pop(); if (v) { apply(v); selectType(); } });
 
         // ---------- Julia under the cursor ----------
@@ -664,7 +680,7 @@
         $('pip').addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
           const c = pip.state.c.slice();
-          flyTo({ mode: 'julia', variant: 'mandelbrot', c, center: [0, 0], zoom: 1.1 }, 1400);
+          flyTo({ mode: 'julia', variant: 'mandelbrot', c, center: [0, 0], zoom: 1.7 }, 1400);
         });
         $('pip').style.cursor = 'pointer';
         $('pip').title = 'Open this Julia set';
@@ -672,7 +688,7 @@
         // ---------- Tray: fractal types ----------
         const TYPES = [
           { id: 'mandelbrot', name: 'Mandelbrot', v: { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.55, 0], zoom: 1 } },
-          { id: 'julia', name: 'Julia', v: { mode: 'julia', variant: 'mandelbrot', c: [-0.8, 0.156], center: [0, 0], zoom: 1.2 } },
+          { id: 'julia', name: 'Julia', v: { mode: 'julia', variant: 'mandelbrot', c: [-0.8, 0.156], center: [0.22, 0.04], zoom: 3.2 } },
           { id: 'burningShip', name: 'Ship', v: { mode: 'mandelbrot', variant: 'burningShip', center: [-0.4, -0.5], zoom: 0.9 } },
           { id: 'tricorn', name: 'Tricorn', v: { mode: 'mandelbrot', variant: 'tricorn', center: [-0.3, 0], zoom: 1 } },
           { id: 'tri', name: 'Sierpinski', geo: true },
@@ -746,40 +762,71 @@
           });
           $('palettes').append(b);
         });
-        $('shift').addEventListener('input', (e) => { $('shift-o').textContent = e.target.value + '%'; apply({ shift: e.target.value / 100 }); });
+        $('shift').addEventListener('input', (e) => { paintSlider(e.target); $('shift-o').textContent = e.target.value + '%'; apply({ shift: e.target.value / 100 }); });
         // ---------- Surface and picture ----------
-        const pct = (v) => Math.round(v) + '%';
+        // Every slider is an offset from the designed look: 0 is the preset,
+        // ±100 the furthest it goes. The preset itself is never edited, so
+        // Reset is just "all offsets back to zero".
+        const signed = (v) => (v === 0 ? 'Default' : (v > 0 ? '+' : '−') + Math.abs(v));
         const CTRL = {
-          height: { get: () => Math.round(((1.6 - S.material.height) / 1.35) * 100), set: (v) => (S.material.height = 1.6 - (v / 100) * 1.35), fmt: pct },
-          elev: { get: () => Math.round(((S.material.elevation - 0.3) / 1.6) * 100), set: (v) => (S.material.elevation = 0.3 + (v / 100) * 1.6), fmt: pct },
-          gloss: { get: () => Math.round((Math.log(S.material.gloss / 4) / Math.log(30)) * 100), set: (v) => (S.material.gloss = 4 * 30 ** (v / 100)), fmt: pct },
-          metal: { get: () => Math.round(S.material.metal * 100), set: (v) => (S.material.metal = v / 100), fmt: pct },
-          bright: { get: () => Math.round(S.material.brightness * 100), set: (v) => (S.material.brightness = v / 100), fmt: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) },
-          contrast: { get: () => Math.round(S.material.contrast * 100), set: (v) => (S.material.contrast = v / 100), fmt: pct },
-          sat: { get: () => Math.round(S.material.saturation * 100), set: (v) => (S.material.saturation = v / 100), fmt: pct },
-          sharp: { get: () => Math.round(S.crisp * 100), set: (v) => (S.crisp = v / 100), fmt: pct },
-          spread: { get: () => Math.round(S.spread * 100), set: (v) => (S.spread = v / 100), fmt: pct },
+          height: { part: 'surface' },
+          elev: { part: 'surface' },
+          gloss: { part: 'surface' },
+          metal: { part: 'surface' },
+          bright: { part: 'picture' },
+          contrast: { part: 'picture' },
+          sat: { part: 'picture' },
+          sharp: { part: 'picture' },
+          spread: { part: 'picture' },
         };
+        S.adj = Object.fromEntries(Object.keys(CTRL).map((k) => [k, 0]));
+        function derive() {
+          const a = S.adj, k = (v) => v / 100;
+          const B = MATERIALS[S.mat === 'soft' ? 'glaze' : S.mat];
+          S.material = {
+            ...B,
+            height: B.height * 2 ** -k(a.height),
+            elevation: B.elevation * 2 ** (0.8 * k(a.elev)),
+            gloss: B.gloss * 3 ** k(a.gloss),
+            metal: Math.min(1, Math.max(0, B.metal + 0.5 * k(a.metal))),
+            brightness: PICTURE.brightness + 0.25 * k(a.bright),
+            contrast: PICTURE.contrast * 2 ** (0.6 * k(a.contrast)),
+            saturation: PICTURE.saturation * (a.sat < 0 ? 1 + k(a.sat) : 1 + 1.2 * k(a.sat)),
+          };
+          S.crisp = Math.min(1, Math.max(0, 0.5 + k(a.sharp) / 2));
+          S.spread = 2 ** k(a.spread);
+        }
+        function paintSlider(el) {
+          const v = +el.value, pos = ((v - +el.min) / (+el.max - +el.min)) * 100;
+          if (el.dataset.origin === 'start') return el.style.setProperty('--hi', pos + '%');
+          el.style.setProperty('--lo', Math.min(50, pos) + '%');
+          el.style.setProperty('--hi', Math.max(50, pos) + '%');
+        }
         function syncControls() {
-          for (const [id, c] of Object.entries(CTRL)) { const v = c.get(); $(id).value = v; $(id + '-o').textContent = c.fmt(v); $(id).disabled = S.mat === 'soft' && ['height', 'elev', 'gloss', 'metal'].includes(id); }
+          for (const [id, c] of Object.entries(CTRL)) { const v = S.adj[id]; $(id).value = v; paintSlider($(id)); $(id + '-o').textContent = signed(v); $(id + '-o').classList.toggle('moved', v !== 0); $(id).disabled = S.mat === 'soft' && c.part === 'surface'; }
           $('materials').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mat === S.mat)));
           $('aa').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.aa === S.aa)));
         }
-        for (const [id, c] of Object.entries(CTRL)) $(id).addEventListener('input', (e) => { c.set(+e.target.value); $(id + '-o').textContent = c.fmt(+e.target.value); apply(); });
+        for (const id of Object.keys(CTRL)) {
+          $(id).addEventListener('input', (e) => { S.adj[id] = +e.target.value; derive(); syncControls(); apply(); });
+          // double-click a slider to put it back to the designed look
+          $(id).addEventListener('dblclick', () => { S.adj[id] = 0; derive(); syncControls(); apply(); });
+        }
         function setMaterial(m) {
           S.mat = m;
-          const pic = { brightness: S.material.brightness, contrast: S.material.contrast, saturation: S.material.saturation };
-          S.material = m === 'soft' ? { ...MATERIALS.metal, ...pic } : { ...MATERIALS[m], ...pic };
+          for (const [id, c] of Object.entries(CTRL)) if (c.part === 'surface') S.adj[id] = 0;
+          derive();
           syncControls();
           apply();
         }
         $('materials').addEventListener('click', (e) => { const b = e.target.closest('[data-mat]'); if (b) setMaterial(b.dataset.mat); });
         $('aa').addEventListener('click', (e) => { const b = e.target.closest('[data-aa]'); if (b) { S.aa = +b.dataset.aa; syncControls(); apply(); } });
         $('surface-reset').addEventListener('click', () => setMaterial('glaze'));
-        $('picture-reset').addEventListener('click', () => { Object.assign(S.material, PICTURE); S.crisp = 0.5; S.spread = 1; syncControls(); apply(); });
+        $('picture-reset').addEventListener('click', () => { for (const [id, c] of Object.entries(CTRL)) if (c.part === 'picture') S.adj[id] = 0; derive(); syncControls(); apply(); });
         syncControls();
         $('auto').addEventListener('change', (e) => { S.auto = e.target.checked; $('iter').disabled = S.auto; apply(); });
-        $('iter').addEventListener('input', (e) => apply({ iter: +e.target.value }));
+        $('iter').addEventListener('input', (e) => { paintSlider(e.target); apply({ iter: +e.target.value }); });
+        paintSlider($('shift'));
         const setPow = (p) => { p = Math.min(8, Math.max(2, p)); $('pw').textContent = p; apply({ power: p }); };
         $('pw-').addEventListener('click', () => setPow(S.power - 1));
         $('pw+').addEventListener('click', () => setPow(S.power + 1));
@@ -809,10 +856,10 @@
         // ---------- Gallery ----------
         const GAL = [
           { by: 'mira_k', likes: 412, h: 1.25, v: { mode: 'mandelbrot', center: [-0.74529, 0.11307], zoom: 900, palette: 'opal' } },
-          { by: 'fractalfox', likes: 288, h: 0.8, v: { mode: 'julia', c: [-0.7269, 0.1889], center: [0, 0], zoom: 1.4, palette: 'wine' } },
+          { by: 'fractalfox', likes: 288, h: 0.8, v: { mode: 'julia', c: [-0.7269, 0.1889], center: [0.1, 0.05], zoom: 3, palette: 'wine' } },
           { by: 'tomasz', likes: 251, h: 1, v: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.7616, -0.0283], zoom: 80, palette: 'wine' } },
           { by: 'ana.lu', likes: 197, h: 1.4, v: { mode: 'mandelbrot', center: [0.3245, 0.0429], zoom: 300, palette: 'ocean' } },
-          { by: 'quietgeo', likes: 164, h: 0.9, v: { mode: 'julia', c: [0.285, 0.01], center: [0, 0], zoom: 1.2, palette: 'aurora' } },
+          { by: 'quietgeo', likes: 164, h: 0.9, v: { mode: 'julia', c: [0.285, 0.01], center: [0.1, 0.3], zoom: 4, palette: 'aurora' } },
           { by: 'sol', likes: 120, h: 1.15, v: { mode: 'mandelbrot', center: [-0.1011, 0.9563], zoom: 40, palette: 'magma' } },
         ];
         GAL.forEach((g) => {
@@ -890,7 +937,8 @@
         apply();
         selectType();
         setLight(0.8);
-        if (!reduced) { apply({ zoom: 0.35, center: [-0.4, 0] }); setTimeout(() => flyTo({ mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.62, 0], zoom: 1.15 }, 2600), 400); }
+        // arrive on the whole set, then dive straight into the opening view
+        if (!reduced) { apply({ zoom: 0.9, center: [-0.6, 0] }); setTimeout(() => flyTo({ mode: 'mandelbrot', variant: 'mandelbrot', ...OPEN }, 3800), 500); }
       }
     </script>
   </body>

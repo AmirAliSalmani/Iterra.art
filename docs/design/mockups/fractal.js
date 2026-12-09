@@ -12,6 +12,7 @@ precision highp float;
 uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_light, u_shift, u_glow, u_crisp; uniform int u_mode, u_iter, u_dark, u_var, u_custom, u_aa;
 uniform vec3 u_pal[4]; uniform vec3 u_inside; uniform float u_bail; uniform int u_pow;
 // Material (sandbox): a lit surface you could touch. u_mat 0 keeps the soft look.
+uniform vec2 u_band;
 uniform float u_mat, u_height, u_gloss, u_metal, u_elev, u_bright, u_contrast, u_sat, u_spread;
 vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 out vec4 o;
@@ -65,30 +66,46 @@ vec3 shade(vec2 px){
     float tr = sqrt(trap / max(n, 1.));
     float ti = smoothstep(0., 1.05, tr);
     vec3 deep = pal(.26 + .22 * ti, dark);
-    vec3 body = mix(deep * .45, deep * 1.05, ti);
-    float gx = dFdx(tr), gy = dFdy(tr);
-    vec3 Nn = normalize(vec3(-gx, -gy, 1.2 * u_scale));
-    vec3 Ln = normalize(vec3(cos(u_light), sin(u_light), u_mat > 0. ? u_elev : .9));
-    float lit = .62 + .5 * max(dot(Nn, Ln), 0.);
-    vec3 inner = body * lit;
-    // a surface finish polishes the body too, so it reads as the same glassy
-    // material as the outside rather than a matte hole cut into it
-    if (u_mat > 0.) inner += pow(max(dot(Nn, normalize(Ln + vec3(0., 0., 1.))), 0.), u_gloss * .6) * .35 * mix(vec3(1.,.96,.9), deep * 2., .35);
+    // a smooth glow from the core outward; no screen-space lighting here,
+    // because the orbit average is too fine-grained to differentiate cleanly
+    vec3 inner = mix(deep * .62, deep * 1.08, smoothstep(.05, 1., ti));
+    if (u_mode == 0) {
+      // Mandelbrot: the derivative settles to a smooth value inside the set
+      // and climbs toward its edge, so log|dz| is a clean dome to light: a
+      // dark polished core rising to a bright rim, like a cut cabochon.
+      float hgt = log(1. + length(dz));
+      float rim = smoothstep(.5, 5.5, hgt);
+      inner = mix(deep * .66, mix(deep * 1.3, pal(.75, dark), .3), rim);
+      vec3 Nd = normalize(vec3(-dFdx(hgt), -dFdy(hgt), 6. * length(vec2(dFdx(hgt), dFdy(hgt))) + .02));
+      vec3 Ld = normalize(vec3(cos(u_light), sin(u_light), 1.1));
+      inner *= .75 + .4 * max(dot(Nd, Ld), 0.);
+      if (u_mat > 0.) inner += .22 * pow(max(dot(Nd, normalize(Ld + vec3(0., 0., 1.))), 0.), 24.) * vec3(1., .95, .88);
+    }
     return inner;
   }
   float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
   // log ramp, then mirror back down instead of saturating on the last stop:
   // deep in, the boundary keeps full contrast rather than washing out pale.
   float t = log(1. + max(s, 0.)) * .34 * (u_spread > 0. ? u_spread : 1.) + .02;
-  float de0 = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
   // A touchable surface is coloured by how close it is to the set, not by the
   // step count: the filaments themselves take the last stop and the space
   // around them a smooth halo, so structures read as solid objects.
   // Glaze: the whole field is one continuous glossy body, coloured by the
   // escape potential so open water takes the palette's middle, never the page.
   bool glaze = u_mat > 1.5;
-  if (glaze) t = .24 + log(1. + max(s, 0.)) * .29 * (u_spread > 0. ? u_spread : 1.);
-  else if (u_mat > 0.) t = .26 + .74 * (1. - clamp(log2(1. + de0 / (u_scale * 1.5)) / (9. * (u_spread > 0. ? u_spread : 1.)), 0., 1.));
+  // Glaze colours by where this point sits within the range of escape speeds
+  // actually on screen (sampled per frame), so every view, from the whole set
+  // to a deep valley, spreads the full palette across what you are looking at.
+  if (glaze) {
+    float u = (log(1. + max(s, 0.)) - u_band.x) / max(u_band.y - u_band.x, .05);
+    t = .25 + .75 * clamp(u, -.3, 4.) * 1.7 * (u_spread > 0. ? u_spread : 1.);
+    t = max(t, .02);
+  }
+  float de0 = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
+  // the crust itself (within a pixel of the set) glows in the palette's warm
+  // end, like embers, while the open field keeps its banded colour
+  float crustW = glaze ? 1. - smoothstep(.25, 1.3, de0 / u_scale) : 0.;
+  if (!glaze && u_mat > 0.) t = .26 + .74 * (1. - clamp(log2(1. + de0 / (u_scale * 1.5)) / (9. * (u_spread > 0. ? u_spread : 1.)), 0., 1.));
   vec3 col = pal(t, dark);
   if (u_mat > 0.) {
     // Treat the escape potential as a height field and light it like a real
@@ -99,7 +116,9 @@ vec3 shade(vec2 px){
     // so arms and spirals read as rounded forms with a highlight along them
     float dpx = de0 / u_scale;
     float slope = .3 + 2.4 * smoothstep(0., 4., dpx) * (1. - smoothstep(4., 40., dpx));
-    if (glaze) slope = 1.1;
+    // glaze: a gentle swell over the open field, and raised rounded crust
+    // right beside the filaments, so structure stands up off the surface
+    if (glaze) slope = .9 + 2.6 * smoothstep(0., 3., dpx) * (1. - smoothstep(3., 26., dpx));
     vec3 N = normalize(vec3(normalize(zz) * slope, u_height));
     vec3 L = normalize(vec3(cos(u_light), sin(u_light), u_elev));
     vec3 H = normalize(L + vec3(0., 0., 1.));
@@ -117,6 +136,16 @@ vec3 shade(vec2 px){
     col += spec * mix(vec3(1.,.97,.92) * .55, base * 1.7, u_metal);
     // crevices between filaments catch less light (a cheap ambient occlusion)
     col *= mix(1. - .35 * u_crisp, 1., smoothstep(0., 1.2, de0 / u_scale));
+    // deep crevices where the crust meets the surface
+    if (glaze) {
+      // the crust itself glows in the palette's warm stop, like embers, lit
+      // only gently (its normals are too fine to shade without going muddy)
+      vec3 ember = pal(.79 + .06 * sin(s * .9), dark) * (.75 + .5 * diff) + spec * .3;
+      // cracks: the closer to the set itself, the deeper the shadow
+      ember *= mix(.5, 1.12, smoothstep(.0, .3, dpx));
+      col = mix(col, ember, crustW);
+      col *= mix(.45, 1., smoothstep(.0, 1.3, abs(dpx - .9)));
+    }
   } else if (u_relief > 0.) {
     // normal of the potential field, lit from u_light (embossed, 3D look)
     vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y) / max(dot(dz,dz), 1e-30);
@@ -176,6 +205,47 @@ void main(){
   // Still images share one hidden WebGL context and are copied into 2D canvases,
   // so a page full of thumbnails never runs out of GPU contexts (browsers cap them near 16).
   let shared = null;
+
+  // Sample the view on a coarse grid on the CPU and return the 4th and 96th
+  // percentiles of log(1 + smooth escape count), so the shader can spread the
+  // palette across the range actually visible. Cached per view.
+  let bandKey = '';
+  let bandVal = [0, 1];
+  function band(st, zoom, rot, w, h) {
+    const key = [st.mode, st.variant, st.power, st.iter, st.c[0].toFixed(5), st.c[1].toFixed(5), st.center[0], st.center[1], zoom.toPrecision(5), rot.toFixed(3), (w / h).toFixed(2)].join();
+    if (key === bandKey) return bandVal;
+    const scale = 4 / (zoom * Math.min(w, h));
+    const cs = Math.cos(rot), sn = Math.sin(rot);
+    const pw = st.power || 2, jul = st.mode === 'julia', vr = st.variant;
+    const iter = Math.min(st.iter, 3000), bail = 256 * 256;
+    const out = [];
+    const NX = 28, NY = 18;
+    for (let j = 0; j < NY; j++)
+      for (let i = 0; i < NX; i++) {
+        const px = ((i + 0.5) / NX - 0.5) * w * scale, py = ((j + 0.5) / NY - 0.5) * h * scale;
+        const qx = cs * px - sn * py + st.center[0], qy = sn * px + cs * py + st.center[1];
+        let zx = jul ? qx : 0, zy = jul ? qy : 0;
+        const cx = jul ? st.c[0] : qx, cy = jul ? st.c[1] : qy;
+        let n = 0, m2 = 0;
+        for (; n < iter; n++) {
+          if (vr === 'burningShip') { zx = Math.abs(zx); zy = Math.abs(zy); } else if (vr === 'tricorn') zy = -zy;
+          let ax = zx, ay = zy;
+          for (let k = 1; k < pw; k++) { const t = ax * zx - ay * zy; ay = ax * zy + ay * zx; ax = t; }
+          zx = ax + cx; zy = ay + cy;
+          m2 = zx * zx + zy * zy;
+          if (m2 > bail) break;
+        }
+        if (n < iter) out.push(Math.log(1 + Math.max(0, n + 1 - Math.log(Math.log2(m2) * 0.5) / Math.log(pw))));
+      }
+    if (out.length < 8) bandVal = [0, 1];
+    else {
+      out.sort((a, b) => a - b);
+      const lo = out[Math.floor(out.length * 0.04)], hi = out[Math.floor(out.length * 0.96)];
+      bandVal = [lo, Math.max(hi, lo + 0.05)];
+    }
+    bandKey = key;
+    return bandVal;
+  }
   function createFractal(canvas, opts) {
     if ((!opts.animate || opts.animate === 'none') && !opts.live) return createStill(canvas, opts);
     return createLive(canvas, canvas, opts);
@@ -243,7 +313,7 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_mat', 'u_height', 'u_gloss', 'u_metal', 'u_elev', 'u_bright', 'u_contrast', 'u_sat', 'u_spread', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_mat', 'u_height', 'u_gloss', 'u_metal', 'u_elev', 'u_bright', 'u_contrast', 'u_sat', 'u_spread', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow', 'u_band']) U[n] = gl.getUniformLocation(pr, n);
 
     let target = st.c.slice();
     let vel = [0, 0];
@@ -309,6 +379,8 @@ void main(){
       gl.uniform1f(U.u_bail, (st.bailout || 256) ** 2);
       gl.uniform1i(U.u_pow, st.power || 2);
       if (pl) gl.uniform3fv(U.u_pal, pl.flat());
+      const bd = m && m.glaze ? band(st, zoom, rot, w, h) : [0, 1];
+      gl.uniform2f(U.u_band, bd[0], bd[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function loop(time) {
