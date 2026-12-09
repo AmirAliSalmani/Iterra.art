@@ -12,6 +12,7 @@ const devPages = {
     'astro:config:setup': ({ injectRoute }) => {
       if (process.env.ITERRA_DEV_PAGES !== '1') return;
       injectRoute({ pattern: '/dev/render-check', entrypoint: './src/dev/render-check.astro' });
+      injectRoute({ pattern: '/dev/geometric-check', entrypoint: './src/dev/geometric-check.astro' });
     },
   },
 };

@@ -1,0 +1,54 @@
+---
+/**
+ * Test-only page (injected when ITERRA_DEV_PAGES=1). /dev/geometric-check?kind=<GeometricKind>&w=320&h=240[&depth=n]
+ * Renders a geometric fractal fitted to the canvas and exposes window.__geo = { stats, colors }.
+ */
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Geometric check</title>
+  </head>
+  <body data-status="loading" style="margin:0;background:#111;color:#eee;font:14px system-ui">
+    <canvas id="view"></canvas>
+    <p id="msg"></p>
+    <script>
+      import { defaultSpec, type GeometricKind } from '@iterra/shared';
+      import { fitView, renderGeometric } from '@iterra/engine/render/geometric/render';
+
+      declare global {
+        interface Window {
+          __geo?: { stats: unknown; colors: number };
+        }
+      }
+
+      const q = new URLSearchParams(location.search);
+      const kind = (q.get('kind') ?? 'sierpinskiTriangle') as GeometricKind;
+      const w = Math.min(2048, Math.max(1, Number(q.get('w')) || 320));
+      const h = Math.min(2048, Math.max(1, Number(q.get('h')) || 240));
+      const status = (s: string) => {
+        document.body.dataset['status'] = s;
+        document.getElementById('msg')!.textContent = `${kind} · ${s}`;
+      };
+
+      async function run(): Promise<void> {
+        const canvas = document.getElementById('view') as HTMLCanvasElement;
+        canvas.width = w;
+        canvas.height = h;
+        const spec = { ...defaultSpec('geometric', kind) };
+        if (q.has('depth')) spec.depth = Number(q.get('depth'));
+        const stats = await renderGeometric(canvas, spec, fitView(kind, w, h));
+        const data = canvas.getContext('2d')!.getImageData(0, 0, w, h).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 4) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        window.__geo = { stats, colors: colors.size };
+        status('done');
+      }
+
+      run().catch((e: unknown) => status(`error: ${e instanceof Error ? e.message : String(e)}`));
+    </script>
+  </body>
+</html>
