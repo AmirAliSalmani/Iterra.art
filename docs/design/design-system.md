@@ -1,6 +1,6 @@
 # Iterra design system
 
-Status: **round 3 in review** (2026-12-09). Colour, dark default, logo, home and type (Bricolage Grotesque) are approved; the lesson direction is approved. Round 3 makes the picture the hero in both the lesson and the sandbox.
+Status: **approved with small changes** (2026-12-09); the round 3 changes are those small changes. Colour, dark default, logo, home and type (Bricolage Grotesque) are approved; the lesson direction is approved. Round 3 makes the picture the hero in both the lesson and the sandbox.
 Live review board: https://claude.ai/artifact/74yC4F28FvYj8iEfgpyvP7 (home, lesson and sandbox, desktop and phone, light and dark).
 Source of the mock-ups: `docs/design/mockups/` (open `index.html`).
 
