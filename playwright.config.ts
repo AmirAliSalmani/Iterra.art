@@ -26,7 +26,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter web build && pnpm --filter web preview --port ${PORT} --ignore-lock`,
+    // ITERRA_DEV_PAGES adds /dev/* test pages to this build only; production builds never contain them.
+    command: `ITERRA_DEV_PAGES=1 pnpm --filter web build && pnpm --filter web preview --port ${PORT} --ignore-lock`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000,

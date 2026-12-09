@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { GOLDEN_CASES, GOLDEN_SIZE } from '../../../tests/golden-cases.ts';
+import { GOLDEN_CASES, GOLDEN_SIZE } from '../golden-cases.ts';
 import { viewToViewport } from '../../core/viewport.ts';
 import { renderEscapeRGBA } from './escape-kernel.ts';
 

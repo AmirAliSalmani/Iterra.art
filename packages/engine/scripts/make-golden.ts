@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { viewToViewport } from '../src/core/viewport.ts';
 import { renderEscapeRGBA } from '../src/render/cpu/escape-kernel.ts';
-import { GOLDEN_CASES, GOLDEN_SIZE } from '../tests/golden-cases.ts';
+import { GOLDEN_CASES, GOLDEN_SIZE } from '../src/render/golden-cases.ts';
 
 const dir = new URL('../tests/fixtures/golden/', import.meta.url);
 mkdirSync(dir, { recursive: true });
