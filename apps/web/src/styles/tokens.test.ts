@@ -81,3 +81,13 @@ describe('motion tokens', () => {
     expect(t['ease']).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
   });
 });
+
+describe('type tokens', () => {
+  it('use Bricolage Grotesque for display and body (owner pick, round 2)', () => {
+    const t = block(':root');
+    expect(t['font-display']).toMatch(/^'Bricolage Grotesque'/);
+    expect(t['font-body']).toMatch(/^'Bricolage Grotesque'/);
+    expect(css).toMatch(/@font-face\s*{[^}]*font-family: 'Bricolage Grotesque'[^}]*bricolage-grotesque[^}]*\.woff2/);
+    expect(css).not.toMatch(/Fraunces|'Inter'/);
+  });
+});
