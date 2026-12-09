@@ -11,6 +11,8 @@ in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
 precision highp float;
 uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_light, u_shift, u_glow, u_crisp; uniform int u_mode, u_iter, u_dark, u_var, u_custom, u_aa;
 uniform vec3 u_pal[4]; uniform vec3 u_inside; uniform float u_bail; uniform int u_pow;
+// Material (sandbox): a lit surface you could touch. u_mat 0 keeps the soft look.
+uniform float u_mat, u_height, u_gloss, u_metal, u_elev, u_bright, u_contrast, u_sat, u_spread;
 vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 out vec4 o;
 vec3 pal(float t, bool dark){
@@ -52,10 +54,36 @@ vec3 shade(vec2 px){
   float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
   // log ramp, then mirror back down instead of saturating on the last stop:
   // deep in, the boundary keeps full contrast rather than washing out pale.
-  float t = log(1. + max(s, 0.)) * .34 + .02;
+  float t = log(1. + max(s, 0.)) * .34 * (u_spread > 0. ? u_spread : 1.) + .02;
   if (u_crisp > 0.) t = t <= 1. ? t : 1. - abs(mod(t - 1., 2.) - 1.);
+  float de0 = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
+  // A touchable surface is coloured by how close it is to the set, not by the
+  // step count: the filaments themselves take the last stop and the space
+  // around them a smooth halo, so structures read as solid objects.
+  if (u_mat > 0.) t = .26 + .74 * (1. - clamp(log2(1. + de0 / (u_scale * 1.5)) / (9. * (u_spread > 0. ? u_spread : 1.)), 0., 1.));
   vec3 col = pal(t, dark);
-  if (u_relief > 0.) {
+  if (u_mat > 0.) {
+    // Treat the escape potential as a height field and light it like a real
+    // surface: a 3D normal, a key light with elevation, Blinn-Phong highlights
+    // whose colour turns to the surface colour as the material gets more metallic.
+    vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y) / max(dot(dz,dz), 1e-30);
+    // a tube profile: steep beside the filaments, flattening into the halo,
+    // so arms and spirals read as rounded forms with a highlight along them
+    float dpx = de0 / u_scale;
+    float slope = .3 + 2.4 * smoothstep(0., 4., dpx) * (1. - smoothstep(4., 40., dpx));
+    vec3 N = normalize(vec3(normalize(zz) * slope, u_height));
+    vec3 L = normalize(vec3(cos(u_light), sin(u_light), u_elev));
+    vec3 H = normalize(L + vec3(0., 0., 1.));
+    float diff = max(dot(N, L), 0.);
+    float spec = pow(max(dot(N, H), 0.), u_gloss) * (u_gloss + 8.) / 40.;
+    // the far halo is a matte backdrop; highlights belong to the structures
+    spec *= mix(.3, 1., 1. - smoothstep(10., 90., dpx));
+    vec3 base = col;
+    col = base * (.28 + .95 * diff * (1. - .45 * u_metal));
+    col += spec * mix(vec3(1.,.97,.92) * .55, base * 1.7, u_metal);
+    // crevices between filaments catch less light (a cheap ambient occlusion)
+    col *= mix(1. - .35 * u_crisp, 1., smoothstep(0., 1.2, de0 / u_scale));
+  } else if (u_relief > 0.) {
     // normal of the potential field, lit from u_light (embossed, 3D look)
     vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y) / max(dot(dz,dz), 1e-30);
     vec2 nrm = normalize(zz);
@@ -65,6 +93,7 @@ vec3 shade(vec2 px){
     col *= mix(1., .25 + 1.05 * lam * lam, u_relief);
     col += u_relief * .25 * pow(lam, 24.) * vec3(1.,.95,.85);
   }
+  if (u_mat > 0.) return col;
   // crisp rim: the distance estimate draws a fine dark line one pixel wide
   // along every filament, so edges read sharp at any zoom instead of soft.
   if (u_crisp > 0.) {
@@ -83,13 +112,20 @@ void main(){
   vec3 col = shade(f + vec2(-.25,-.25)) + shade(f + vec2(.25,.25));
   if (u_aa > 2) col += shade(f + vec2(.25,-.25)) + shade(f + vec2(-.25,.25));
   col /= u_aa > 2 ? 4. : 2.;
-  o = vec4(col, 1.);
+  if (u_mat > 0.) {
+    // grade: brightness, contrast about mid-grey, saturation about luma
+    col = (col - .5) * u_contrast + .5 + u_bright;
+    float y = dot(col, vec3(.2126,.7152,.0722));
+    col = mix(vec3(y), col, u_sat);
+  }
+  o = vec4(clamp(col, 0., 1.), 1.);
 }`;
 
   // Mock palettes (four stops after the page colour). Production uses packages/engine palettes.
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const PALETTES = {
     jewel: null,
+    gilded: ['#3a1650', '#9b5fa3', '#f2c1b5', '#d9a431'].map(hex),
     wine: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'].map(hex),
     ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'].map(hex),
     aurora: ['#10243e', '#1f8a70', '#a2e05d', '#f6f3b5'].map(hex),
@@ -171,7 +207,7 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_crisp', 'u_aa', 'u_mat', 'u_height', 'u_gloss', 'u_metal', 'u_elev', 'u_bright', 'u_contrast', 'u_sat', 'u_spread', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
 
     let target = st.c.slice();
     let vel = [0, 0];
@@ -218,6 +254,18 @@ void main(){
       gl.uniform1f(U.u_glow, st.glow || 0);
       gl.uniform1f(U.u_crisp, st.crisp || 0);
       gl.uniform1i(U.u_aa, st.aa || 2);
+      const m = st.material;
+      gl.uniform1f(U.u_mat, m ? 1 : 0);
+      if (m) {
+        gl.uniform1f(U.u_height, m.height ?? 0.7);
+        gl.uniform1f(U.u_gloss, m.gloss ?? 30);
+        gl.uniform1f(U.u_metal, m.metal ?? 0.5);
+        gl.uniform1f(U.u_elev, m.elevation ?? 1.1);
+        gl.uniform1f(U.u_bright, m.brightness ?? 0);
+        gl.uniform1f(U.u_contrast, m.contrast ?? 1);
+        gl.uniform1f(U.u_sat, m.saturation ?? 1);
+      }
+      gl.uniform1f(U.u_spread, st.spread || 1);
       const pl = typeof st.palette === 'string' ? PALETTES[st.palette] : st.palette;
       gl.uniform1i(U.u_custom, pl ? 1 : 0);
       const ins = st.inside || [-1, -1, -1];
@@ -267,6 +315,8 @@ void main(){
     return {
       canvas,
       renderTo(s, w, h) {
+        // the still renderer is shared: clear look options a previous still set
+        for (const k of ['material', 'spread', 'crisp', 'aa', 'relief', 'glow', 'shift', 'inside', 'palette']) st[k] = undefined;
         Object.assign(st, s);
         canvas.width = w;
         canvas.height = h;

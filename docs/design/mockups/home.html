@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="bricolage">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Iterra home mock-up</title>
-    <script src="./review.js"></script>
     <link rel="stylesheet" href="./tokens.css" />
     <link rel="stylesheet" href="./site.css" />
     <link rel="stylesheet" href="./type.css" />
@@ -248,28 +247,6 @@
       }
 
       /* Quiet Pro: one sentence and a link, no hard sell. */
-      .pro {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-4) var(--space-6);
-        align-items: center;
-        justify-content: space-between;
-        padding: var(--space-6) var(--space-6);
-        border-radius: var(--radius-figure);
-        border: 1px solid var(--line);
-        background: var(--paper-deep);
-      }
-      .pro p {
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        line-height: 1.35;
-        max-width: 44ch;
-      }
-      .note {
-        font-size: var(--text-xs);
-        color: var(--ink-soft);
-        margin-top: var(--space-3);
-      }
 
       @media (max-width: 900px) {
         .dive,
@@ -282,33 +259,165 @@
           display: none;
         }
       }
+
+      /* ---------- Header: clear over the hero, glass once you scroll ---------- */
+      .site-header { transition: background-color .4s var(--ease), box-shadow .4s var(--ease), padding .4s var(--ease), inset .4s var(--ease); }
+      .site-header[data-state='top'] { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      .site-header[data-state='scrolled'] { inset: var(--space-3) var(--space-4) auto; }
+      .main-nav { position: relative; }
+      .nav a { position: relative; z-index: 1; transition: color var(--dur-fast) var(--ease); }
+      .nav a:hover { background: transparent; }
+      .nav-ink { position: absolute; top: 50%; left: 0; height: 2.25rem; width: 0; translate: var(--x, 0) -50%; border-radius: var(--radius-pill); background: color-mix(in oklch, var(--ink) 9%, transparent); opacity: 0; transition: translate .35s var(--ease), width .35s var(--ease), opacity .2s var(--ease); pointer-events: none; }
+      .head-actions { display: flex; align-items: center; gap: var(--space-2); }
+      .btn-sm { min-height: 2.5rem; padding: 0 var(--space-4); font-size: var(--text-sm); }
+      .btn .i { width: 1.05rem; height: 1.05rem; }
+      html.dark .only-light, html:not(.dark) .only-dark { display: none; }
+      .read-progress { position: absolute; left: var(--space-5); right: var(--space-5); bottom: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--teal), var(--accent), var(--gold)); transform-origin: left; scale: var(--p, 0) 1; opacity: .8; }
+      .site-header[data-state='top'] .read-progress { opacity: 0; }
+      .menu-sheet { position: fixed; inset: 0; z-index: 40; display: grid; align-content: center; padding: var(--space-8) var(--space-6); background: var(--paper); overflow: hidden; }
+      .menu-sheet[hidden] { display: none; }
+      .menu-sheet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); position: relative; z-index: 1; }
+      .menu-sheet a { font: var(--display-weight) clamp(2rem, 9vw, 3rem) / 1.1 var(--font-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-tracking); color: var(--ink); text-decoration: none; }
+      .menu-sheet > .icon-btn { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; }
+      .menu-sheet canvas { position: absolute; inset: auto -20% -10% 10%; width: 120%; height: 60%; opacity: .55; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+      /* ---------- Deeper: the page keeps falling into the set as you scroll ---------- */
+      .deeper { position: relative; height: 440svh; }
+      .deeper-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+      .deeper-stage canvas { width: 100%; height: 100%; display: block; }
+      .deeper-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklch, var(--paper) 94%, transparent) 0, color-mix(in oklch, var(--paper) 82%, transparent) 30%, transparent 50%), linear-gradient(to bottom, var(--paper), transparent 14%, transparent 86%, var(--paper)); }
+      .deeper-cap { display: none; }
+      .depth-read { position: absolute; z-index: 2; right: max(5vw, var(--space-4)); bottom: var(--space-7); margin: 0; text-align: right; display: grid; gap: var(--space-1); }
+      .depth-read span { -webkit-text-stroke: 0; font: var(--display-weight) clamp(3rem, 2rem + 5vw, 7rem) / .9 var(--font-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 2px 30px oklch(0 0 0 / .5); }
+      .depth-read small { font-size: var(--text-sm); color: var(--ink-soft); }
+      .beats { position: absolute; inset: 0; z-index: 2; }
+      .beat { height: 110svh; display: flex; flex-direction: column; justify-content: center; padding-inline: max(5vw, var(--space-4)); max-width: calc(30rem + 2 * max(5vw, var(--space-4))); }
+      .beat h2 { font-size: var(--text-3xl); line-height: var(--display-leading); }
+      .beat p { margin-top: var(--space-4); font-size: var(--text-lg); line-height: 1.55; color: var(--ink-soft); }
+      .beat a { color: var(--gold); font-weight: 650; }
+      .beat > * { opacity: .18; translate: 0 18px; transition: opacity .7s var(--ease), translate .7s var(--ease); }
+      .beat.on > * { opacity: 1; translate: 0 0; }
+
+      /* ---------- Touch one ---------- */
+      .tiles { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: var(--space-5); margin-top: var(--space-7); }
+      .tile { margin: 0; border-radius: var(--radius-figure); overflow: hidden; background: color-mix(in oklch, var(--ink) 4%, var(--paper)); border: 1px solid var(--line); display: grid; grid-template-rows: 1fr auto; min-height: 30rem; transition: border-color var(--dur-base) var(--ease), translate var(--dur-base) var(--ease); }
+      .tile:hover { border-color: var(--line-strong); translate: 0 -3px; }
+      .tile canvas { width: 100%; height: 100%; min-height: 18rem; display: block; touch-action: none; }
+      .tile-julia canvas { cursor: crosshair; }
+      .tile figcaption { padding: var(--space-5); display: grid; gap: var(--space-2); align-content: start; }
+      .tile strong { font: 650 var(--text-lg) / 1.25 var(--font-body); }
+      .tile span { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.5; }
+      .tile b { display: block; margin-top: var(--space-2); color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .tile .btn { justify-self: start; margin-top: var(--space-2); }
+      .mini-range { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
+      .mini-range span { display: flex; justify-content: space-between; color: var(--ink); font-weight: 600; }
+      .mini-range input { accent-color: var(--accent); width: 100%; }
+
+      /* ---------- Gallery reel ---------- */
+      .gallery-band { padding: clamp(var(--space-8), 8vw, var(--space-10)) 0; }
+      .gallery-band .section-head { padding-inline: max(5vw, var(--space-4)); }
+      .marquee { margin-top: var(--space-7); overflow: hidden; mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); outline-offset: 4px; }
+      .reel { display: flex; gap: var(--space-4); width: max-content; list-style: none; margin: 0; padding: var(--space-2) 0; animation: reel 70s linear infinite; }
+      .marquee:hover .reel, .marquee:focus-within .reel { animation-play-state: paused; }
+      @keyframes reel { to { translate: -50% 0; } }
+      .reel a { display: block; width: 17rem; color: var(--ink); text-decoration: none; }
+      .reel canvas { display: block; width: 17rem; height: 21rem; border-radius: var(--radius-figure); background: var(--paper); transition: translate var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease); }
+      .reel a:hover canvas, .reel a:focus-visible canvas { translate: 0 -6px; box-shadow: var(--shadow-lift); }
+      .reel .cap { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); font-size: var(--text-sm); }
+      .reel .cap span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+      /* ---------- Pro ---------- */
+      .pro { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0; min-height: 30rem; border-radius: var(--radius-figure); border: 1px solid var(--line); background: color-mix(in oklch, var(--ink) 3%, var(--paper)); }
+      .pro canvas { grid-column: 2; grid-row: 1; width: 100%; height: 100%; display: block; }
+      .pro-copy { grid-column: 1; grid-row: 1; padding: clamp(var(--space-6), 4vw, var(--space-8)); }
+      .pro-copy h2 { font-size: var(--text-3xl); line-height: var(--display-leading); }
+      .pro-copy > p { margin-top: var(--space-3); color: var(--ink-soft); font-size: var(--text-lg); max-width: 40ch; }
+      .pro-list { list-style: none; padding: 0; margin: var(--space-6) 0; display: grid; gap: var(--space-4); }
+      .pro-list li { display: flex; gap: var(--space-3); align-items: start; }
+      .pro-list .i { color: var(--gold); width: 1.4rem; height: 1.4rem; margin-top: .1rem; }
+      .pro-list strong { display: block; }
+      .pro-list span { color: var(--ink-soft); font-size: var(--text-sm); }
+      .pro .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); }
+      .price { font-size: var(--text-sm); color: var(--ink-soft); }
+
+      /* ---------- Footer: one last window onto the set ---------- */
+      .foot { position: relative; isolation: isolate; overflow: hidden; margin-top: var(--space-9); }
+      .foot > canvas { display: block; width: 100%; height: clamp(16rem, 30vw, 26rem); mask: linear-gradient(to bottom, transparent, #000 22%, #000 70%, transparent); }
+      .foot-cta { display: grid; justify-items: center; gap: var(--space-5); text-align: center; padding: var(--space-5) var(--space-4) var(--space-9); }
+      .foot-line { font: var(--display-weight) clamp(2rem, 1.4rem + 3vw, 3.75rem) / 1.02 var(--font-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-tracking); max-width: 18ch; text-wrap: balance; }
+      .foot .site-footer { border-top: 1px solid var(--line); }
+      .foot-about { margin-top: var(--space-3); max-width: 34ch; }
+      .signup { margin-top: var(--space-5); display: grid; gap: var(--space-2); max-width: 26rem; }
+      .signup label { color: var(--ink); font-weight: 600; }
+      .signup div { display: flex; gap: var(--space-2); }
+      .signup input { flex: 1; min-width: 0; min-height: 2.5rem; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font: inherit; }
+      .signup input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .signup .ok { display: none; align-items: center; gap: var(--space-2); color: var(--teal-text); }
+      .signup.done div { display: none; }
+      .signup.done .ok { display: flex; }
+      .legal { width: min(1240px, 100% - 2 * max(5vw, var(--space-4))); margin: 0 auto; padding: var(--space-5) 0 var(--space-7); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; font-size: var(--text-sm); color: var(--ink-soft); }
+      .legal .to-top { margin-left: auto; color: var(--ink-soft); }
+      .lang { display: inline-flex; align-items: center; gap: var(--space-2); }
+      .lang select { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: .3rem .7rem; font: inherit; }
+
+      @media (max-width: 1000px) {
+        .tiles { grid-template-columns: 1fr 1fr; }
+        .tile-julia { grid-column: 1 / -1; }
+        .head-actions .btn-sm { display: none; }
+      }
+      @media (max-width: 760px) {
+        .tiles, .pro { grid-template-columns: 1fr; }
+        .pro canvas { grid-column: 1; grid-row: 1; height: 16rem; }
+        .pro-copy { grid-row: 2; }
+        .deeper-stage::before { background: linear-gradient(to top, var(--paper) 0, var(--paper) 34%, transparent 52%), linear-gradient(to bottom, var(--paper), transparent 14%); }
+        .beats > .beat > * { visibility: hidden; }
+        .deeper-cap { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: var(--space-6) max(5vw, var(--space-4)) var(--space-7); display: block; }
+        .deeper-cap h2 { font-size: var(--text-2xl); line-height: var(--display-leading); }
+        .deeper-cap p { margin-top: var(--space-2); color: var(--ink-soft); }
+        .deeper-cap a { color: var(--gold); font-weight: 650; }
+        .depth-read { top: 5rem; bottom: auto; }
+        .legal .to-top { margin-left: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .reel { animation: none; }
+        .beat > * { opacity: 1; translate: none; }
+      }
     </style>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
+    <header class="site-header" id="head" data-state="top">
       <a class="brand" href="./home.html" aria-label="Iterra home">
         <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>Iterra
       </a>
-      <nav aria-label="Main">
-        <ul class="nav">
+      <nav aria-label="Main" class="main-nav">
+        <ul class="nav" id="nav">
           <li><a href="./lesson.html">Learn</a></li>
           <li><a href="./sandbox.html">Sandbox</a></li>
+          <li><a href="#today">Daily dive</a></li>
           <li><a href="#pro">Pro</a></li>
-          <li><a href="#support">Support</a></li>
         </ul>
+        <i class="nav-ink" id="nav-ink" aria-hidden="true"></i>
       </nav>
-      <button class="icon-btn" type="button" aria-label="Switch light or dark theme" onclick="iterraToggleTheme()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-        </svg>
-      </button>
-      <button class="icon-btn menu-btn" type="button" aria-label="Open menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
+      <div class="head-actions">
+        <button class="icon-btn" type="button" id="theme" aria-label="Switch to light theme"><svg class="i only-dark" aria-hidden="true"><use href="#i-sun" /></svg><svg class="i only-light" aria-hidden="true"><use href="#i-moon" /></svg></button>
+        <a class="btn btn-primary btn-sm" href="./sandbox.html">Open the sandbox</a>
+        <button class="icon-btn menu-btn" type="button" id="menu-open" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg class="i" aria-hidden="true"><use href="#i-menu" /></svg></button>
+      </div>
+      <i class="read-progress" id="progress" aria-hidden="true"></i>
     </header>
+    <div class="menu-sheet" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+      <button class="icon-btn" type="button" id="menu-close" aria-label="Close menu"><svg class="i" aria-hidden="true"><use href="#i-close" /></svg></button>
+      <ul>
+        <li><a href="./lesson.html">Learn</a></li>
+        <li><a href="./sandbox.html">Sandbox</a></li>
+        <li><a href="#today">Daily dive</a></li>
+        <li><a href="#pro">Pro</a></li>
+        <li><a href="#support">Support Iterra</a></li>
+      </ul>
+      <canvas id="menu-art" aria-hidden="true"></canvas>
+    </div>
 
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
@@ -324,7 +433,50 @@
         <p class="caption" aria-live="off">Julia set for <b id="cval">c = −0.790 + 0.150i</b>. Move your pointer to reshape it.</p>
       </section>
 
-      <section class="band" aria-labelledby="dive-title">
+      <!-- Scroll drives a camera from the whole set to ×10,000 -->
+      <section class="deeper" id="deeper" aria-labelledby="deeper-title">
+        <div class="deeper-stage">
+          <canvas id="deeper-c" role="img" aria-label="The Mandelbrot set, zooming in as you scroll toward a spiral in Seahorse Valley"></canvas>
+          <div class="deeper-cap" id="deeper-cap" aria-hidden="true"></div>
+          <p class="depth-read" aria-hidden="true"><span id="deeper-z">×1</span><small>closer than where you started</small></p>
+        </div>
+        <div class="beats">
+          <div class="beat"><h2 id="deeper-title">It starts with one rule</h2><p>Take a number, square it, add a constant, and repeat. The black shape is every starting point that never runs away.</p></div>
+          <div class="beat"><h2>The edge never smooths out</h2><p>Forty times closer, the border is still as ragged as it was. Real coastlines stop at the sand. This one never stops.</p></div>
+          <div class="beat"><h2>Spirals made of spirals</h2><p>Eight hundred times closer: tails curl into tails, and each curl is lined with smaller ones.</p></div>
+          <div class="beat"><h2>Ten thousand times closer</h2><p>Still no end in sight. Your screen could keep going for longer than the universe is old. <a href="./sandbox.html">Take the controls</a> and see for yourself.</p></div>
+        </div>
+      </section>
+
+      <!-- Three fractals you can touch -->
+      <section class="band play" id="play" aria-labelledby="play-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="play-title">Touch one</h2>
+            <p>Three fractals, three ways to make them. Each one is drawn live, right now, on your device.</p>
+          </div>
+          <div class="tiles">
+            <figure class="tile tile-julia">
+              <canvas id="t-julia" role="img" aria-label="A Julia set you can reshape by dragging"></canvas>
+              <figcaption><strong>Reshape a Julia set</strong><span>Drag inside the picture. Every point you touch is a different shape. <b id="t-julia-c">c = −0.800 + 0.156i</b></span></figcaption>
+            </figure>
+            <figure class="tile">
+              <canvas id="t-tri" role="img" aria-label="A Sierpiński triangle at the depth you choose"></canvas>
+              <figcaption><strong>Build a Sierpiński triangle</strong><span>Cut the middle out of every triangle, again and again.</span>
+                <label class="mini-range"><span>Cuts <output id="t-tri-o">5</output></span><input id="t-tri-r" type="range" min="0" max="8" value="5" /></label>
+              </figcaption>
+            </figure>
+            <figure class="tile">
+              <canvas id="t-fern" role="img" aria-label="A fern drawn by thousands of random jumps"></canvas>
+              <figcaption><strong>Grow a fern from dice rolls</strong><span>Four simple moves chosen at random. A leaf appears anyway.</span>
+                <button class="btn btn-quiet btn-sm" type="button" id="t-fern-go"><svg class="i" aria-hidden="true"><use href="#i-play" /></svg>Grow it again</button>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="today" aria-labelledby="dive-title">
         <div class="wrap">
           <div class="section-head">
             <h2 id="dive-title">Today’s dive</h2>
@@ -366,51 +518,87 @@
         </div>
       </section>
 
-      <section class="band" id="pro" aria-label="Iterra Pro" style="padding-top: 0">
-        <div class="wrap">
-          <div class="pro">
-            <p>Everything you can learn here is free, forever. Pro adds huge prints, full-length zoom videos and the whole palette library.</p>
-            <a class="btn btn-quiet" href="#">See what Pro adds</a>
+      <section class="gallery-band" aria-labelledby="gal-title">
+        <div class="wrap section-head">
+          <h2 id="gal-title">Found this week</h2>
+          <p>Places explorers saved in the sandbox. Every picture opens exactly where it was made.</p>
+        </div>
+        <div class="marquee" id="marquee" tabindex="0" aria-label="Gallery, scrolls on its own; hover or focus to pause">
+          <ul class="reel" id="reel"></ul>
+        </div>
+      </section>
+
+      <section class="band" id="pro" aria-labelledby="pro-title">
+        <div class="wrap pro">
+          <canvas id="pro-art" aria-hidden="true"></canvas>
+          <div class="pro-copy">
+            <h2 id="pro-title">Free to learn. Pro to make.</h2>
+            <p>Every lesson, the sandbox and the daily dive stay free. Pro is for people who want to take a fractal home.</p>
+            <ul class="pro-list">
+              <li><svg class="i" aria-hidden="true"><use href="#i-download" /></svg><span><strong>Prints up to 16K</strong>Rendered on your device, sharp enough for a wall.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-play" /></svg><span><strong>Zoom videos</strong>Full-length dives in 4K, with your own path.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-palette" /></svg><span><strong>Every palette and material</strong>Plus your own colours, saved to your account.</span></li>
+            </ul>
+            <div class="actions"><a class="btn btn-primary" href="#">Try Pro free for 14 days</a><span class="price">Then €4 a month. Cancel any time.</span></div>
           </div>
-          <p class="note">Mock-up for review. Dates, names and tick marks are sample content.</p>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer" id="support">
-      <div>
-        <a class="brand" href="./home.html"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>Iterra</a>
-        <p style="margin-top: var(--space-3); max-width: 34ch">Every image on this site is drawn live on your device. No server renders, no tracking cookies.</p>
+    <footer class="foot" id="support">
+      <canvas id="foot-art" aria-hidden="true"></canvas>
+      <div class="foot-cta">
+        <p class="foot-line">Somewhere in there is a place nobody has seen yet.</p>
+        <a class="btn btn-primary" href="./sandbox.html">Go and find it</a>
       </div>
-      <div>
-        <h2>Explore</h2>
-        <ul>
-          <li><a href="./sandbox.html">Sandbox</a></li>
-          <li><a href="./lesson.html">Lessons</a></li>
-          <li><a href="#">Glossary</a></li>
-        </ul>
+      <div class="site-footer">
+        <div>
+          <a class="brand" href="./home.html"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>Iterra</a>
+          <p class="foot-about">Every image on this site is drawn live on your device. No server renders, no tracking cookies.</p>
+          <form class="signup" onsubmit="event.preventDefault(); this.classList.add('done')">
+            <label for="em">Get the daily dive by email</label>
+            <div><input id="em" type="email" required placeholder="you@example.com" autocomplete="email" /><button class="btn btn-primary btn-sm" type="submit">Subscribe</button></div>
+            <p class="ok" role="status"><svg class="i" aria-hidden="true"><use href="#i-check" /></svg>You're in. The first dive arrives tomorrow morning.</p>
+          </form>
+        </div>
+        <div>
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="./sandbox.html">Sandbox</a></li>
+            <li><a href="./lesson.html">Lessons</a></li>
+            <li><a href="#today">Daily dive</a></li>
+            <li><a href="#">Glossary</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Support Iterra</h2>
+          <ul>
+            <li><a href="#pro">Pro</a></li>
+            <li><a href="#">Donate</a></li>
+            <li><a href="#">Pay with crypto</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>About</h2>
+          <ul>
+            <li><a href="#">About</a></li>
+            <li><a href="#">Privacy</a></li>
+            <li><a href="#">Terms</a></li>
+            <li><a href="#">Accessibility</a></li>
+          </ul>
+        </div>
       </div>
-      <div>
-        <h2>Support Iterra</h2>
-        <ul>
-          <li><a href="#">Pro</a></li>
-          <li><a href="#">Donate</a></li>
-          <li><a href="#">How to pay with crypto</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>About</h2>
-        <ul>
-          <li><a href="#">About</a></li>
-          <li><a href="#">Privacy</a></li>
-          <li><a href="#">Terms</a></li>
-        </ul>
+      <div class="legal">
+        <span>© 2026 Iterra</span>
+        <label class="lang"><svg class="i" aria-hidden="true"><use href="#i-globe" /></svg><span class="sr-only">Language</span><select><option>English</option><option>Deutsch</option><option>Español</option><option>日本語</option></select></label>
+        <a href="#head" class="to-top">Back to the top</a>
       </div>
     </footer>
 
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="mark" viewBox="0 0 64 64"><g id="mark-g"></g></symbol>
     </svg>
+    <script src="./icons.js"></script>
     <script src="./fractal.js"></script>
     <script src="./geometric.js"></script>
     <script>
@@ -445,6 +633,193 @@
           const im = r * Math.sin(th);
           out.textContent = `c = ${fmt(re)} ${im < 0 ? '−' : '+'} ${Math.abs(im).toFixed(3)}i`;
         });
+
+
+        // ---------- Header: glass after the first scroll, reading progress, nav ink ----------
+        const head = document.getElementById('head');
+        const onScroll = () => {
+          head.dataset.state = scrollY > 24 ? 'scrolled' : 'top';
+          const max = document.documentElement.scrollHeight - innerHeight;
+          head.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+        };
+        addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        const ink = document.getElementById('nav-ink');
+        const navEl = document.getElementById('nav');
+        navEl.querySelectorAll('a').forEach((a) => {
+          const show = () => { ink.style.setProperty('--x', a.offsetLeft + 'px'); ink.style.width = a.offsetWidth + 'px'; ink.style.opacity = 1; };
+          a.addEventListener('pointerenter', show);
+          a.addEventListener('focus', show);
+        });
+        navEl.addEventListener('pointerleave', () => (ink.style.opacity = 0));
+        navEl.addEventListener('focusout', () => (ink.style.opacity = 0));
+        const themeBtn = document.getElementById('theme');
+        const themeLabel = () => themeBtn.setAttribute('aria-label', document.documentElement.classList.contains('dark') ? 'Switch to light theme' : 'Switch to dark theme');
+        themeBtn.addEventListener('click', () => { iterraToggleTheme(); themeLabel(); });
+        themeLabel();
+
+        // ---------- Menu sheet (phones) ----------
+        const menu = document.getElementById('menu');
+        const openBtn = document.getElementById('menu-open');
+        let menuArt = null;
+        const setMenu = (on) => {
+          menu.hidden = !on;
+          openBtn.setAttribute('aria-expanded', String(on));
+          document.body.style.overflow = on ? 'hidden' : '';
+          if (on) {
+            menuArt ??= createFractal(document.getElementById('menu-art'), { mode: 'julia', c: [-0.4, 0.6], zoom: 1.1, iter: 260, animate: 'drift', aa: 4 });
+            document.getElementById('menu-close').focus();
+          } else openBtn.focus();
+        };
+        openBtn.addEventListener('click', () => setMenu(true));
+        document.getElementById('menu-close').addEventListener('click', () => setMenu(false));
+        menu.addEventListener('click', (e) => e.target.closest('a') && setMenu(false));
+        addEventListener('keydown', (e) => e.key === 'Escape' && !menu.hidden && setMenu(false));
+
+        // ---------- Deeper: scroll is the zoom ----------
+        const SURFACE = { height: 0.7, gloss: 36, metal: 0.75, elevation: 1.1, brightness: 0, contrast: 1.05, saturation: 1.05 };
+        const deep = createFractal(document.getElementById('deeper-c'), { mode: 'mandelbrot', center: [-0.6, 0], zoom: 1, iter: 600, animate: 'none', live: true, crisp: 0.5, aa: 2, material: SURFACE });
+        const DK = [
+          { c: [-0.62, 0], z: 0.9 },
+          { c: [-0.7453, 0.1127], z: 40 },
+          { c: [-0.743643887, 0.131825904], z: 800 },
+          { c: [-0.743643887, 0.131825904], z: 10000 },
+        ];
+        const camDK = (a, b, t) => {
+          const s2 = t * t * (3 - 2 * t);
+          const z = Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * s2);
+          const w = (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z);
+          return { center: [a.c[0] + (b.c[0] - a.c[0]) * w, a.c[1] + (b.c[1] - a.c[1]) * w], zoom: z };
+        };
+        const deeperSec = document.getElementById('deeper');
+        const beats = [...deeperSec.querySelectorAll('.beat')];
+        const zread = document.getElementById('deeper-z');
+        const cap = document.getElementById('deeper-cap');
+        let deepQueued = false;
+        const deepFrame = () => {
+          deepQueued = false;
+          const r = deeperSec.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > innerHeight) return;
+          const p = Math.min(1, Math.max(0, -r.top / (deeperSec.offsetHeight - innerHeight))) * (DK.length - 1);
+          const i = Math.min(DK.length - 2, Math.floor(p));
+          const v = camDK(DK[i], DK[i + 1], Math.min(1, Math.max(0, (p - i - 0.15) / 0.7)));
+          deep.set({ ...v, iter: Math.round(600 + 380 * Math.log10(Math.max(1, v.zoom))) });
+          zread.textContent = '×' + (v.zoom < 10 ? v.zoom.toFixed(1).replace(/\.0$/, '') : Math.round(v.zoom).toLocaleString('en-US'));
+          const mid = innerHeight / 2;
+          beats.forEach((b) => { const br = b.getBoundingClientRect(); b.classList.toggle('on', br.top < mid && br.bottom > mid); });
+          // phones: the words sit in their own strip under the picture instead of scrolling over it
+          const k = Math.min(beats.length - 1, Math.round(p));
+          if (cap.dataset.k !== String(k)) { cap.dataset.k = k; cap.innerHTML = beats[k].innerHTML.replace(' id="deeper-title"', ''); }
+        };
+        addEventListener('scroll', () => { if (!deepQueued) { deepQueued = true; requestAnimationFrame(deepFrame); } }, { passive: true });
+        deepFrame();
+
+        // ---------- Touch one: Julia ----------
+        const jt = document.getElementById('t-julia');
+        const julia = createFractal(jt, { mode: 'julia', c: [-0.8, 0.156], zoom: 1.15, iter: 500, animate: 'follow', crisp: 0.5, aa: 2, material: SURFACE });
+        const jc = document.getElementById('t-julia-c');
+        const f3 = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(3);
+        const pick = (e) => {
+          const r = jt.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
+          // the tile maps onto a ring just outside the main cardioid, where shapes change most
+          const th = Math.atan2(y, x), rad = 0.62 + 0.22 * Math.min(1, Math.hypot(x, y));
+          const c = [rad * Math.cos(th) - 0.25 + 0.25 * Math.cos(th) * 0, rad * Math.sin(th)];
+          julia.set({ target: c });
+          jc.textContent = `c = ${f3(c[0])} ${c[1] < 0 ? '−' : '+'} ${Math.abs(c[1]).toFixed(3)}i`;
+        };
+        let jDrag = false;
+        jt.addEventListener('pointerdown', (e) => { jDrag = true; jt.setPointerCapture(e.pointerId); pick(e); });
+        jt.addEventListener('pointermove', (e) => (jDrag || e.pointerType === 'mouse') && pick(e));
+        jt.addEventListener('pointerup', () => (jDrag = false));
+
+        // ---------- Touch one: Sierpiński triangle by cuts ----------
+        const tri = document.getElementById('t-tri');
+        const triR = document.getElementById('t-tri-r');
+        const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        function drawTri() {
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          const w = (tri.width = Math.round(tri.clientWidth * dpr)), h = (tri.height = Math.round(tri.clientHeight * dpr));
+          const ctx = tri.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          const depth = +triR.value;
+          document.getElementById('t-tri-o').textContent = depth;
+          const size = Math.min(w * 0.82, (h * 0.82) / 0.866);
+          const ax = w / 2, ay = (h - size * 0.866) / 2;
+          const cols = [css('--teal'), css('--accent'), css('--gold')];
+          const go = (x1, y1, x2, y2, x3, y3, d, k) => {
+            if (d === 0) {
+              const g = ctx.createLinearGradient(x1, y1, x2, y3);
+              g.addColorStop(0, cols[k % 3]);
+              g.addColorStop(1, cols[(k + 1) % 3]);
+              ctx.fillStyle = g;
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.fill();
+              return;
+            }
+            const a = [(x1 + x2) / 2, (y1 + y2) / 2], b = [(x2 + x3) / 2, (y2 + y3) / 2], c = [(x1 + x3) / 2, (y1 + y3) / 2];
+            go(x1, y1, a[0], a[1], c[0], c[1], d - 1, k);
+            go(a[0], a[1], x2, y2, b[0], b[1], d - 1, k + 1);
+            go(c[0], c[1], b[0], b[1], x3, y3, d - 1, k + 2);
+          };
+          go(ax, ay, ax + size / 2, ay + size * 0.866, ax - size / 2, ay + size * 0.866, depth, 0);
+        }
+        triR.addEventListener('input', drawTri);
+        new ResizeObserver(drawTri).observe(tri);
+
+        // ---------- Touch one: a fern grown from random jumps ----------
+        const fern = document.getElementById('t-fern');
+        let fernRaf = 0;
+        function growFern() {
+          cancelAnimationFrame(fernRaf);
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          const w = (fern.width = Math.round(fern.clientWidth * dpr)), h = (fern.height = Math.round(fern.clientHeight * dpr));
+          const ctx = fern.getContext('2d');
+          const img = ctx.createImageData(w, h);
+          const hits = new Uint16Array(w * h);
+          const k = (h * 0.92) / 10, ox = w / 2, oy = h * 0.96;
+          let x = 0, y = 0, n = 0;
+          const total = 260000, per = matchMedia('(prefers-reduced-motion: reduce)').matches ? total : 5200;
+          const A = [css('--teal'), css('--gold')].map((c) => { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = c; t.fillRect(0, 0, 1, 1); return t.getImageData(0, 0, 1, 1).data; });
+          const step = () => {
+            for (let i = 0; i < per && n < total; i++, n++) {
+              const r = Math.random();
+              [x, y] = r < 0.01 ? [0, 0.16 * y] : r < 0.86 ? [0.85 * x + 0.04 * y, -0.04 * x + 0.85 * y + 1.6] : r < 0.93 ? [0.2 * x - 0.26 * y, 0.23 * x + 0.22 * y + 1.6] : [-0.15 * x + 0.28 * y, 0.26 * x + 0.24 * y + 0.44];
+              const px = Math.round(ox + x * k), py = Math.round(oy - y * k);
+              if (px < 0 || py < 0 || px >= w || py >= h) continue;
+              const j = py * w + px, c = Math.min(255, ++hits[j] * 40), t = py / h;
+              img.data[j * 4] = A[1][0] * (1 - t) + A[0][0] * t;
+              img.data[j * 4 + 1] = A[1][1] * (1 - t) + A[0][1] * t;
+              img.data[j * 4 + 2] = A[1][2] * (1 - t) + A[0][2] * t;
+              img.data[j * 4 + 3] = c;
+            }
+            ctx.putImageData(img, 0, 0);
+            if (n < total) fernRaf = requestAnimationFrame(step);
+          };
+          step();
+        }
+        document.getElementById('t-fern-go').addEventListener('click', growFern);
+        const fio = new IntersectionObserver(([e]) => { if (e.isIntersecting) { growFern(); fio.disconnect(); } }, { threshold: 0.4 });
+        fio.observe(fern);
+
+        // ---------- Found this week: a slow reel of live stills ----------
+        const FOUND = [
+          ['Golden spiral', 'mira_k', { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 1500, palette: 'gilded' }],
+          ['Elephant herd', 'tomasz', { mode: 'mandelbrot', center: [0.2925755, -0.0149977], zoom: 300 }],
+          ['Sea dragon', 'ana.lu', { mode: 'julia', c: [-0.8, 0.156], zoom: 1.6, center: [0.1, 0.1], palette: 'ocean' }],
+          ['The Armada', 'fractalfox', { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22, palette: 'wine' }],
+          ['Lightning tree', 'sol', { mode: 'mandelbrot', center: [-0.1011, 0.9563], zoom: 12, palette: 'opal' }],
+          ['Rabbit warren', 'quietgeo', { mode: 'julia', c: [-0.123, 0.745], zoom: 2.2, center: [0.2, 0.2] }],
+          ['Double spiral', 'kenji', { mode: 'mandelbrot', center: [-0.7746, 0.1243], zoom: 400, palette: 'aurora' }],
+          ['Spiral galaxy', 'mira_k', { mode: 'julia', c: [0.285, 0.01], zoom: 1.4, palette: 'magma' }],
+        ];
+        const reel = document.getElementById('reel');
+        const item = ([name, by, v], dup) => `<li${dup ? ' aria-hidden="true"' : ''}><a href="./sandbox.html"${dup ? ' tabindex="-1"' : ''}><canvas></canvas><span class="cap"><strong>${name}</strong><span>${by}</span></span></a></li>`;
+        reel.innerHTML = FOUND.map((f) => item(f)).join('') + FOUND.map((f) => item(f, true)).join('');
+        reel.querySelectorAll('canvas').forEach((c, i) => createFractal(c, { animate: 'none', iter: 1200, crisp: 0.5, aa: 4, material: SURFACE, ...FOUND[i % FOUND.length][2] }));
+
+        // ---------- Pro art and the footer window ----------
+        createFractal(document.getElementById('pro-art'), { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 70, iter: 1100, animate: 'none', palette: 'gilded', crisp: 0.5, aa: 4, material: SURFACE });
+        createFractal(document.getElementById('foot-art'), { mode: 'julia', c: [-0.70176, -0.3842], zoom: 1.5, iter: 320, animate: 'drift', aa: 2 });
 
         createFractal(document.getElementById('dive'), {
           mode: 'mandelbrot',
