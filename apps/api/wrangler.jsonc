@@ -5,4 +5,6 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // First-party API so session cookies stay on iterra.art.
+  "routes": [{ "pattern": "iterra.art/api/*", "zone_name": "iterra.art" }],
 }

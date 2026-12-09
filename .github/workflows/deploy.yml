@@ -1,0 +1,47 @@
+name: Deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID;
+    # without them every step after the gate is skipped (forks, first setup).
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Gate on Cloudflare credentials
+        id: gate
+        run: echo "ok=${{ env.CLOUDFLARE_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+      - name: Preview (pull request)
+        if: steps.gate.outputs.ok == 'true' && github.event_name == 'pull_request'
+        id: preview
+        run: |
+          api=$(pnpm --filter api exec wrangler versions upload --preview-alias pr-${{ github.event.number }} 2>&1 | tee /dev/stderr | grep -oE 'https://[^ ]+workers.dev' | tail -1)
+          web=$(pnpm --filter web exec wrangler versions upload --preview-alias pr-${{ github.event.number }} 2>&1 | tee /dev/stderr | grep -oE 'https://[^ ]+workers.dev' | tail -1)
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+      - name: Comment preview URL
+        if: steps.gate.outputs.ok == 'true' && github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const body = `Preview: ${{ steps.preview.outputs.web }}\nAPI: ${{ steps.preview.outputs.api }}`;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+      - name: Production (main)
+        if: steps.gate.outputs.ok == 'true' && github.event_name == 'push'
+        run: |
+          pnpm --filter api exec wrangler deploy
+          pnpm --filter web exec wrangler deploy
