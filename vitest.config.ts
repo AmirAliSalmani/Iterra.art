@@ -7,12 +7,13 @@ export default defineConfig({
     projects: ['packages/*', 'apps/web', 'apps/api'],
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**/*.ts', 'apps/web/src/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/*.d.ts', '**/*.worker.ts'],
+      // Patterns must match from the root and from a single project's folder (paths are relative to whichever runs).
+      include: ['**/src/**/*.ts'],
+      exclude: ['**/node_modules/**', '**/*.test.ts', '**/*.d.ts', '**/*.worker.ts', '**/apps/api/**'],
       reporter: ['text-summary', 'html', 'json-summary'],
       thresholds: {
         lines: 80,
-        'packages/engine/src/core/**': { lines: 90 },
+        '**/engine/src/core/**': { lines: 90 },
       },
     },
   },
