@@ -9,16 +9,18 @@
 in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
   const FS = `#version 300 es
 precision highp float;
-uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot; uniform int u_mode, u_iter, u_dark, u_var;
+uniform vec2 u_res, u_center, u_c; uniform float u_scale, u_rot, u_relief, u_light, u_shift, u_glow; uniform int u_mode, u_iter, u_dark, u_var, u_custom;
+uniform vec3 u_pal[4]; uniform vec3 u_inside; uniform float u_bail; uniform int u_pow;
+vec2 cm(vec2 a, vec2 b){ return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
 out vec4 o;
 vec3 pal(float t, bool dark){
   // jewel: paper -> deep teal -> violet -> gold -> paper (OKLab-ish stops, linear here)
   vec3 a = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
-  vec3 b = vec3(.03,.36,.40);
-  vec3 c = vec3(.33,.13,.55);
-  vec3 d = vec3(.89,.67,.24);
-  vec3 e = dark ? vec3(.98,.95,.88) : vec3(.99,.97,.92);
-  t = fract(t);
+  vec3 b = u_custom == 1 ? u_pal[0] : vec3(.03,.36,.40);
+  vec3 c = u_custom == 1 ? u_pal[1] : vec3(.33,.13,.55);
+  vec3 d = u_custom == 1 ? u_pal[2] : vec3(.89,.67,.24);
+  vec3 e = u_custom == 1 ? u_pal[3] : (dark ? vec3(.98,.95,.88) : vec3(.99,.97,.92));
+  t = fract(t + u_shift);
   if (t < .25) return mix(a,b,smoothstep(0.,.25,t));
   if (t < .5) return mix(b,c,smoothstep(.25,.5,t));
   if (t < .75) return mix(c,d,smoothstep(.5,.75,t));
@@ -30,22 +32,39 @@ vec3 shade(vec2 px){
   q = vec2(cs*q.x - sn*q.y, sn*q.x + cs*q.y) + u_center;
   vec2 z = u_mode == 1 ? q : vec2(0.);
   vec2 c = u_mode == 1 ? u_c : q;
+  vec2 dz = u_mode == 1 ? vec2(1.,0.) : vec2(0.);
   float n = 0.; float m2 = 0.;
-  for (int i = 0; i < 2000; i++) {
+  for (int i = 0; i < 4000; i++) {
     if (i >= u_iter) break;
     if (u_var == 1) z = abs(z); else if (u_var == 2) z.y = -z.y;
-    z = vec2(z.x*z.x - z.y*z.y, 2.*z.x*z.y) + c;
+    // derivative for relief lighting: dz' = 2·z·dz (+1 for the Mandelbrot parameter)
+    vec2 zq = z; // z^(p-1)
+    for (int k = 2; k < 8; k++) { if (k >= u_pow) break; zq = cm(zq, z); }
+    dz = float(u_pow) * cm(zq, dz) + (u_mode == 1 ? vec2(0.) : vec2(1.,0.));
+    z = cm(zq, z) + c;
     m2 = dot(z,z);
-    if (m2 > 65536.) break;
+    if (m2 > u_bail) break;
     n += 1.;
   }
   bool dark = u_dark == 1;
-  if (n >= float(u_iter)) return dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26);
-  float s = n + 1. - log2(log2(m2) * .5);
+  vec3 bg = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
+  if (n >= float(u_iter)) return u_inside.x >= 0. ? u_inside : (dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26));
+  float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
   float t = log(1. + max(s, 0.)) * .34;
+  vec3 col = pal(t + .02, dark);
+  if (u_relief > 0.) {
+    // normal of the potential field, lit from u_light (embossed, 3D look)
+    vec2 zz = vec2(z.x*dz.x + z.y*dz.y, z.y*dz.x - z.x*dz.y) / max(dot(dz,dz), 1e-30);
+    vec2 nrm = normalize(zz);
+    vec2 L = vec2(cos(u_light), sin(u_light));
+    float h = 1.5;
+    float lam = clamp((dot(nrm, L) + h) / (1. + h), 0., 1.);
+    col *= mix(1., .25 + 1.05 * lam * lam, u_relief);
+    col += u_relief * .25 * pow(lam, 24.) * vec3(1.,.95,.85);
+  }
   // fade the far exterior into the page so the set floats on paper
-  float edge = smoothstep(0., 9., s);
-  return mix(dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878), pal(t + .02, dark), edge);
+  float edge = smoothstep(0., 9. * (1. - u_glow * .8), s);
+  return mix(bg, col, edge);
 }
 void main(){
   vec2 f = gl_FragCoord.xy;
@@ -53,6 +72,18 @@ void main(){
   o = vec4(col, 1.);
 }`;
 
+  // Mock palettes (four stops after the page colour). Production uses packages/engine palettes.
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const PALETTES = {
+    jewel: null,
+    ember: ['#3a0b2e', '#b3261e', '#f28c28', '#fff1c1'].map(hex),
+    ocean: ['#04293a', '#0f6e8c', '#5cc8d6', '#e9fbff'].map(hex),
+    aurora: ['#10243e', '#1f8a70', '#a2e05d', '#f6f3b5'].map(hex),
+    opal: ['#3b2c64', '#c86fc9', '#8fd3f4', '#fff7f0'].map(hex),
+    magma: ['#2b0b3f', '#8c2981', '#fe9f6d', '#fcfdbf'].map(hex),
+    ink: ['#20263a', '#56607a', '#b8bfd0', '#ffffff'].map(hex),
+  };
+  window.ITERRA_PALETTES = PALETTES;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isDark = () => document.documentElement.classList.contains('dark');
 
@@ -60,7 +91,7 @@ void main(){
   // so a page full of thumbnails never runs out of GPU contexts (browsers cap them near 16).
   let shared = null;
   function createFractal(canvas, opts) {
-    if (!opts.animate || opts.animate === 'none') return createStill(canvas, opts);
+    if ((!opts.animate || opts.animate === 'none') && !opts.live) return createStill(canvas, opts);
     return createLive(canvas, canvas, opts);
   }
   function createStill(target, opts) {
@@ -68,7 +99,7 @@ void main(){
       const c = document.createElement('canvas');
       shared = createLive(c, null, { animate: 'none' });
     }
-    const st = Object.assign({ mode: 'julia', c: [-0.79, 0.15], center: [0, 0], zoom: 1, rot: 0, iter: 300, variant: 'mandelbrot' }, opts);
+    const st = Object.assign({ mode: 'julia', c: [-0.79, 0.15], center: [0, 0], zoom: 1, rot: 0, iter: 300, variant: 'mandelbrot', relief: 0, shift: 0, glow: 0, palette: null, light: 0.8, inside: null, bailout: 256, power: 2 }, opts);
     const ctx = target.getContext('2d');
     const paint = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -126,12 +157,13 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var']) U[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['u_res', 'u_center', 'u_c', 'u_scale', 'u_rot', 'u_mode', 'u_iter', 'u_dark', 'u_var', 'u_relief', 'u_light', 'u_shift', 'u_glow', 'u_custom', 'u_pal', 'u_inside', 'u_bail', 'u_pow']) U[n] = gl.getUniformLocation(pr, n);
 
     let target = st.c.slice();
     let vel = [0, 0];
     let visible = true;
     let raf = 0;
+    let fly = 0;
     let last = 0;
     let t0 = performance.now();
 
@@ -166,6 +198,17 @@ void main(){
       gl.uniform1i(U.u_iter, st.iter);
       gl.uniform1i(U.u_dark, isDark() ? 1 : 0);
       gl.uniform1i(U.u_var, st.variant === 'burningShip' ? 1 : st.variant === 'tricorn' ? 2 : 0);
+      gl.uniform1f(U.u_relief, st.relief || 0);
+      gl.uniform1f(U.u_light, st.light ?? 0.8);
+      gl.uniform1f(U.u_shift, st.shift || 0);
+      gl.uniform1f(U.u_glow, st.glow || 0);
+      const pl = typeof st.palette === 'string' ? PALETTES[st.palette] : st.palette;
+      gl.uniform1i(U.u_custom, pl ? 1 : 0);
+      const ins = st.inside || [-1, -1, -1];
+      gl.uniform3f(U.u_inside, ins[0], ins[1], ins[2]);
+      gl.uniform1f(U.u_bail, (st.bailout || 256) ** 2);
+      gl.uniform1i(U.u_pow, st.power || 2);
+      if (pl) gl.uniform3fv(U.u_pal, pl.flat());
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function loop(time) {
@@ -236,7 +279,34 @@ void main(){
         kick();
       },
       draw: () => draw(performance.now()),
+      get state() {
+        return st;
+      },
+      // Fly the camera: zoom out, pan, zoom in, eased in log-zoom space (van Wijk & Nuij style arc).
+      flyTo(center, zoom, ms = 2400, done) {
+        cancelAnimationFrame(fly);
+        const c0 = st.center.slice();
+        const z0 = Math.log(st.zoom);
+        const z1 = Math.log(zoom);
+        const dist = Math.hypot(center[0] - c0[0], center[1] - c0[1]);
+        const lift = Math.max(0, Math.log(1 + dist * Math.max(st.zoom, zoom)) * 0.9);
+        if (reduced()) ms = 1;
+        const t0f = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0f) / ms);
+          const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          // pan in screen-relative terms so the move feels even at every depth
+          const pz = z0 + (z1 - z0) * e - lift * Math.sin(Math.PI * e);
+          st.zoom = Math.exp(pz);
+          st.center = [c0[0] + (center[0] - c0[0]) * e, c0[1] + (center[1] - c0[1]) * e];
+          draw(now);
+          if (k < 1) fly = requestAnimationFrame(step);
+          else if (done) done();
+        };
+        fly = requestAnimationFrame(step);
+      },
       destroy() {
+        cancelAnimationFrame(fly);
         cancelAnimationFrame(raf);
         io.disconnect();
         ro.disconnect();

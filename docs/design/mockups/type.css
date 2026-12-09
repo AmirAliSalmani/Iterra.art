@@ -1,0 +1,120 @@
+/*
+ * Type candidates for review. Each pairing is a [data-type] value on <html>;
+ * review.js adds a switcher so every mock-up can be read in every pairing.
+ * All fonts are OFL-1.1, self-hosted WOFF2 (Latin subset).
+ */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./fonts/bricolage-grotesque-latin-standard-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Syne';
+  src: url('./fonts/syne-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('./fonts/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('./fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('./fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('./fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Unbounded';
+  src: url('./fonts/unbounded-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Shared hooks the pages use: --font-display, --font-body, --display-weight, --display-tracking, --display-case, --display-stretch. */
+:root,
+[data-type='bricolage'] {
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Bricolage Grotesque', system-ui, sans-serif;
+  --display-weight: 680;
+  --display-tracking: -0.028em;
+  --display-stretch: 88%;
+  --display-leading: 0.95;
+  --body-settings: 'opsz' 14;
+  --display-settings: 'opsz' 96;
+}
+[data-type='syne'] {
+  --font-display: 'Syne', system-ui, sans-serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+  --display-weight: 750;
+  --display-tracking: -0.03em;
+  --display-stretch: 100%;
+  --display-leading: 0.98;
+  --body-settings: normal;
+  --display-settings: normal;
+}
+[data-type='instrument'] {
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.01em;
+  --display-stretch: 100%;
+  --display-leading: 0.98;
+  --body-settings: normal;
+  --display-settings: normal;
+}
+[data-type='unbounded'] {
+  --font-display: 'Unbounded', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --display-weight: 560;
+  --display-tracking: -0.04em;
+  --display-stretch: 100%;
+  --display-leading: 1;
+  --body-settings: normal;
+  --display-settings: normal;
+}
+body,
+[data-type] {
+  font-family: var(--font-body);
+  font-variation-settings: var(--body-settings);
+}
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-stretch: var(--display-stretch);
+  font-variation-settings: var(--display-settings);
+}
+.brand {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  font-variation-settings: var(--display-settings);
+}

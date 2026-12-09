@@ -10,6 +10,8 @@
     />
     <link rel="stylesheet" href="./tokens.css" />
     <link rel="stylesheet" href="./site.css" />
+    <link rel="stylesheet" href="./type.css" />
+    <script src="./review.js"></script>
     <style>
       /*
        * VOICE: a calm studio review board: the work, with just enough words to judge it.
@@ -193,30 +195,22 @@
         <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
         <div>
           <h1>Iterra design review</h1>
-          <p class="lede">The look for v1: tokens, logo and live mock-ups of the home page, a lesson and the sandbox, on desktop and phone. Every fractal here is drawn live in your browser. Dark is now the default; the moon and sun button switches to a softer, dimmer light theme.</p>
+          <p class="lede">Round two. New type to choose from, a lesson rebuilt as a guided dive, and a sandbox rebuilt as an observatory with places to find, a daily challenge and live motion. Every fractal here is drawn live in your browser.</p>
         </div>
       </div>
       <div class="ask">
-        <strong>Approved with one change</strong>
-        You asked for a darker background, so the site now opens in the night theme on every device. The light theme stays one click away and its paper is dimmer than before (lightness 0.945 instead of 0.985).
+        <strong>What I need from you</strong>
+        Pick a type pairing (A, B, C or D) with the switcher at the bottom of every page, then tell me if the lesson and sandbox now feel worth coming back to. The dark background you asked for last round stays.
       </div>
 
       <h2>Colour</h2>
       <p>A violet night by default, violet for actions, gold as the light. Every text pair is checked in code for at least 4.5:1 contrast in both themes.</p>
       <div class="swatches" id="sw"></div>
 
-      <h2>Type and mark</h2>
-      <p>Fraunces for headings with optical sizing on, Inter for everything you read or touch. Both are self-hosted.</p>
-      <div class="type">
-        <div>
-          <p class="big">Zoom into infinity</p>
-          <small>Fraunces, optical size 144, weight 480</small>
-        </div>
-        <div>
-          <p class="body">Pick a number c. Start at zero, square it, add c, and repeat. If the numbers stay small forever, c is in the set.</p>
-          <small>Inter, 20 px, line height 1.5</small>
-        </div>
-      </div>
+      <h2>Type: four pairings to choose from</h2>
+      <p>Fraunces and Inter are gone. Each candidate is set in a headline, a reading paragraph and the controls. A (Bricolage Grotesque) is my pick: one warm, modern family for everything. All four are free, open-licence fonts we host ourselves.</p>
+      <p class="open"><a href="./type.html">Open the type specimen full size</a></p>
+      <div class="desk" style="aspect-ratio: 1440 / 1600"><iframe src="./type.html?clean" title="Type pairings" loading="lazy" style="height: 1600px"></iframe></div>
 
       <h2>Home</h2>
       <p>Opens on a live Julia set that follows the pointer, then the Daily Dive, lesson paths and a quiet Pro line.</p>
@@ -229,27 +223,28 @@
       </div>
 
       <h2>Lesson</h2>
-      <p>One column of story with a pinned live figure that zooms as you read. Four layers on one page; the single ad slot sits at the very end.</p>
+      <p>A guided dive. Scrolling flies a camera from the whole set into Seahorse Valley, through spirals three thousand times closer, then out and down to a tiny copy of the set. Then the hands-on part: click any point to watch its orbit escape or stay, guess three points, replay the set being carved step by step, and drag across the Mandelbrot set to morph its Julia set. Five places to find along the way, collected at the end and opened in the sandbox.</p>
       <div class="screens">
         <div>
           <div class="desk"><iframe src="./lesson.html" title="Lesson page, desktop" loading="lazy"></iframe></div>
-          <p class="open"><a href="./lesson.html">Open the lesson full size</a> Scroll it to watch the figure zoom.</p>
+          <p class="open"><a href="./lesson.html">Open the lesson full size</a> Scroll slowly through the dive, then try the orbit lab.</p>
         </div>
-        <div class="phone"><iframe src="./lesson.html" title="Lesson page, phone" loading="lazy"></iframe></div>
+        <div class="phone"><img src="./shots/lesson-phone.webp" alt="Lesson on a phone, mid-dive at three thousand times zoom" style="width: 100%; height: 100%; object-fit: cover" /></div>
       </div>
 
       <h2>Sandbox</h2>
-      <p>The fractal fills the screen. Controls sit on a glass tray at the right (a bottom drawer on phones) and fade after three seconds of stillness.</p>
+      <p>An observatory. The fractal fills the screen and the camera flies on arrival. The field guide on the left has places to fly to (24 to find, with how many explorers found each), challenges (match today's view with a live score, dive past ×10,000, a streak) and a gallery. On the right: fractal types, palettes, a light dial for 3D relief, auto detail and power. The deck below plays Dive, Drift and Morph. Hover anywhere on the Mandelbrot set and its Julia set appears in the corner; tap it to go there.</p>
       <div class="screens">
         <div>
           <div class="desk"><iframe src="./sandbox.html" title="Sandbox, desktop" loading="lazy"></iframe></div>
-          <p class="open"><a href="./sandbox.html">Open the sandbox full size</a> Try the power slider: the formula updates live.</p>
+          <p class="open"><a href="./sandbox.html">Open the sandbox full size</a> Tap a place, press Space to dive, and hover to see Julia sets.</p>
         </div>
-        <div class="phone"><iframe src="./sandbox.html" title="Sandbox, phone" loading="lazy"></iframe></div>
+        <div class="phone"><img src="./shots/sandbox-phone.webp" alt="Sandbox on a phone with the controls drawer open" style="width: 100%; height: 100%; object-fit: cover" /></div>
       </div>
       <ul class="notes">
         <li>Mock-ups use a simplified renderer. The real engine adds deep zoom, smoother colour and the geometric fractals drawn properly.</li>
-        <li>Text, dates and progress ticks are sample content.</li>
+        <li>Text, dates, explorer names, likes, streaks and percentages are sample content.</li>
+        <li>The type switcher at the bottom is only for this review and will not ship.</li>
       </ul>
     </main>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><g id="mark-g"></g></symbol></svg>

@@ -1,381 +1,185 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Iterra lesson mock-up</title>
+    <title>The Mandelbrot set · Iterra</title>
+    <script src="./review.js"></script>
     <link rel="stylesheet" href="./tokens.css" />
     <link rel="stylesheet" href="./site.css" />
+    <link rel="stylesheet" href="./type.css" />
     <style>
       /*
-       * VOICE: a storyteller who turns into a friendly teacher further down.
-       * IDEA: an illustrated essay; the figure is a live instrument pinned beside the text.
-       * PICTURE: a pinned canvas that zooms as you read (scroll story), plus hands-on widgets.
-       * COLOUR and TYPE: serif reading text on paper, Inter for widgets and UI.
-       * LAYOUT: one 66ch column left, sticky figure right; layers are a sticky segmented bar.
+       * IDEA: the lesson is a guided dive. The reader rides a camera into the set,
+       * then gets their hands on the rule, then collects the places they found.
+       * One bold thing: the full-bleed live fractal. Everything else is quiet glass.
        */
-      .lesson-head {
-        padding: calc(var(--space-10) + var(--space-4)) max(5vw, var(--space-4)) var(--space-6);
-        max-width: 1240px;
-        margin: 0 auto;
-      }
-      .crumbs {
-        font-size: var(--text-sm);
-        color: var(--ink-soft);
-      }
-      .crumbs a {
-        color: var(--ink-soft);
-      }
-      .lesson-head h1 {
-        font-size: var(--text-3xl);
-        font-weight: 500;
-        font-variation-settings: 'opsz' 120;
-        margin-top: var(--space-3);
-      }
-      .lesson-head .dek {
-        margin-top: var(--space-4);
-        max-width: 54ch;
-        font-size: var(--text-lg);
-        color: var(--ink-soft);
-      }
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        margin-top: var(--space-5);
-      }
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: 2rem;
-        padding: 0 var(--space-3);
-        border-radius: var(--radius-pill);
-        background: var(--paper-deep);
-        font-size: var(--text-sm);
-      }
+      :root { --gutter: max(5vw, var(--space-4)); --rail: 3.5rem; }
+      body { background: var(--paper-deep); }
+      .wrap { width: min(1240px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-      /* Layer bar: four layers, ticks show what you have finished. */
-      .layers {
-        position: sticky;
-        top: 5.25rem;
-        z-index: 10;
-        max-width: 1240px;
-        margin: 0 auto;
-        padding: 0 max(5vw, var(--space-4));
-      }
-      .layers ol {
-        display: inline-flex;
-        gap: var(--space-1);
-        list-style: none;
-        margin: 0;
-        padding: var(--space-1);
-        border-radius: var(--radius-pill);
-        background: var(--surface);
-        backdrop-filter: blur(var(--surface-blur));
-        -webkit-backdrop-filter: blur(var(--surface-blur));
-        box-shadow: var(--shadow-panel);
-        overflow-x: auto;
-        max-width: 100%;
-      }
-      .layers a {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: 2.5rem;
-        padding: 0 var(--space-4);
-        border-radius: var(--radius-pill);
-        color: var(--ink);
-        text-decoration: none;
-        font-size: var(--text-sm);
-        font-weight: 550;
-        white-space: nowrap;
-      }
-      .layers a[aria-current='true'] {
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-      .layers svg {
-        width: 1rem;
-        height: 1rem;
-      }
+      /* ---------- Hero ---------- */
+      .hero { position: relative; min-height: 100svh; display: grid; align-items: end; isolation: isolate; overflow: hidden; }
+      .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+      .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--paper-deep) 0%, color-mix(in oklch, var(--paper-deep) 70%, transparent) 38%, transparent 70%), linear-gradient(0deg, var(--paper-deep), transparent 30%); }
+      .hero .wrap { padding-block: 9rem var(--space-9); }
+      .crumbs { font-size: var(--text-sm); color: var(--ink-soft); }
+      .crumbs a { color: var(--ink-soft); }
+      .hero h1 { font-size: var(--text-display); line-height: var(--display-leading); max-width: 8ch; margin-top: var(--space-4); }
+      .hero .dek { margin-top: var(--space-5); max-width: 40ch; font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem); color: var(--ink-soft); }
+      .hero .meta { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-top: var(--space-5); font-size: var(--text-sm); color: var(--ink-soft); }
+      .hero .meta b { display: block; color: var(--ink); font: var(--display-weight) 1.5rem/1.1 var(--font-display); font-stretch: var(--display-stretch); }
+      .hero .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+      .hero .hint { position: absolute; right: var(--gutter); bottom: var(--space-6); font-size: var(--text-sm); color: var(--ink-soft); display: flex; align-items: center; gap: var(--space-2); }
+      .hero .hint i { width: 1.25rem; height: 2rem; border: 1.5px solid var(--line-strong); border-radius: 1rem; position: relative; }
+      .hero .hint i::after { content: ''; position: absolute; left: 50%; top: 0.35rem; width: 3px; height: 6px; margin-left: -1.5px; border-radius: 2px; background: var(--gold); animation: wheel 1.8s var(--ease) infinite; }
+      @keyframes wheel { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 10px; } }
 
-      .story {
-        display: grid;
-        grid-template-columns: minmax(0, 66ch) minmax(0, 1fr);
-        gap: clamp(var(--space-6), 5vw, var(--space-9));
-        max-width: 1240px;
-        margin: 0 auto;
-        padding: var(--space-6) max(5vw, var(--space-4)) var(--space-9);
-      }
-      .prose {
-        font-family: var(--font-display);
-        font-size: 1.1875rem;
-        line-height: var(--leading-serif);
-        font-variation-settings: 'opsz' 18;
-      }
-      .prose section > * + *,
-      .prose .step > * + * {
-        margin-top: 1.1em;
-      }
-      .prose section > .widget {
-        margin-block: var(--space-6);
-      }
-      .prose h2 {
-        font-size: var(--text-2xl);
-        font-weight: 520;
-        margin-top: var(--space-8);
-        font-variation-settings: 'opsz' 72;
-      }
-      .prose h2:first-child {
-        margin-top: var(--space-4);
-      }
-      .prose .step {
-        padding-block: 12vh;
-      }
-      .prose .step:first-of-type {
-        padding-top: var(--space-4);
-      }
-      .term {
-        border-bottom: 1.5px dotted var(--accent);
-        cursor: help;
-        position: relative;
-      }
-      .term:hover::after,
-      .term:focus::after {
-        content: attr(data-def);
-        position: absolute;
-        left: 0;
-        top: calc(100% + 6px);
-        width: 30ch;
-        padding: var(--space-3);
-        border-radius: var(--radius-control);
-        background: var(--surface-solid);
-        color: var(--ink);
-        box-shadow: var(--shadow-lift);
-        font: 400 var(--text-sm) / 1.45 var(--font-body);
-        z-index: 5;
-      }
-      .pin {
-        position: sticky;
-        top: 9.5rem;
-        align-self: start;
-      }
-      .pin figure {
-        margin: 0;
-      }
-      .pin .frame {
-        position: relative;
-        aspect-ratio: 1;
-        border-radius: var(--radius-figure);
-        overflow: hidden;
-        box-shadow: var(--shadow-lift);
-        background: var(--paper-deep);
-      }
-      .pin canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
-      .pin figcaption {
-        margin-top: var(--space-3);
-        font-size: var(--text-sm);
-        color: var(--ink-soft);
-        display: flex;
-        justify-content: space-between;
-        gap: var(--space-4);
-      }
-      .zoomtag {
-        position: absolute;
-        left: var(--space-3);
-        bottom: var(--space-3);
-        padding: var(--space-1) var(--space-3);
-        border-radius: var(--radius-pill);
-        background: var(--surface);
-        backdrop-filter: blur(10px);
-        font: 600 var(--text-xs) / 1.6 var(--font-body);
-        font-variant-numeric: tabular-nums;
-      }
+      /* ---------- Chapter rail: where you are in the lesson ---------- */
+      .rail { position: fixed; right: var(--space-4); top: 50%; translate: 0 -50%; z-index: 15; display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: var(--space-2); border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(var(--surface-blur)); -webkit-backdrop-filter: blur(var(--surface-blur)); box-shadow: var(--shadow-panel); opacity: 0; transition: opacity var(--dur-base) var(--ease); }
+      .rail.on { opacity: 1; }
+      .rail a { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--ink-soft); text-decoration: none; }
+      .rail a svg { width: 1.1rem; height: 1.1rem; }
+      .rail a::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--p, 0) * 1turn), transparent 0); mask: radial-gradient(circle, transparent 62%, #000 64%); }
+      .rail a[aria-current='step'] { color: var(--ink); background: color-mix(in oklch, var(--accent) 18%, transparent); }
+      .rail a.done { color: var(--gold); }
+      .rail a span { position: absolute; right: calc(100% + var(--space-3)); white-space: nowrap; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); background: var(--surface-solid); color: var(--ink); font-size: var(--text-sm); font-weight: 600; opacity: 0; translate: 6px 0; pointer-events: none; transition: all var(--dur-fast) var(--ease); }
+      .rail a:hover span, .rail a:focus-visible span { opacity: 1; translate: 0 0; }
 
-      /* Widgets are UI, so they speak Inter. */
-      .widget {
-        font-family: var(--font-body);
-        font-size: var(--text-base);
-        line-height: var(--leading-body);
-        border: 1px solid var(--line);
-        border-radius: var(--radius-panel);
-        background: var(--surface-solid);
-        padding: var(--space-5);
-      }
-      .widget h3 {
-        font: 600 var(--text-base) / 1.3 var(--font-body);
-      }
-      .widget .cap {
-        color: var(--ink-soft);
-        font-size: var(--text-sm);
-        margin-top: var(--space-1);
-      }
-      .iter-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-3);
-        align-items: end;
-        margin-top: var(--space-4);
-      }
-      label.f {
-        display: grid;
-        gap: var(--space-1);
-        font-size: var(--text-sm);
-        font-weight: 550;
-      }
-      input.num {
-        width: 7rem;
-        min-height: 2.75rem;
-        padding: 0 var(--space-3);
-        border-radius: var(--radius-control);
-        border: 1px solid var(--line-strong);
-        background: var(--paper);
-        color: var(--ink);
-        font: 500 1rem var(--font-body);
-        font-variant-numeric: tabular-nums;
-      }
-      .orbit {
-        margin: var(--space-4) 0 0;
-        padding: 0;
-        list-style: none;
-        display: grid;
-        gap: var(--space-1);
-        font-variant-numeric: tabular-nums;
-      }
-      .orbit li {
-        display: grid;
-        grid-template-columns: 3rem minmax(0, 1fr) auto;
-        gap: var(--space-3);
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-control);
-        background: var(--paper);
-      }
-      .orbit .n {
-        color: var(--ink-soft);
-      }
-      .orbit .esc {
-        color: var(--danger);
-        font-weight: 600;
-      }
-      .quiz fieldset {
-        border: 0;
-        padding: 0;
-        margin: var(--space-4) 0 0;
-      }
-      .quiz legend {
-        font-weight: 600;
-        margin-bottom: var(--space-3);
-      }
-      .opt {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        min-height: 2.75rem;
-        padding: 0 var(--space-4);
-        border-radius: var(--radius-control);
-        border: 1px solid var(--line);
-        margin-top: var(--space-2);
-        cursor: pointer;
-      }
-      .opt.right {
-        border-color: var(--teal);
-        background: color-mix(in oklch, var(--teal) 10%, var(--paper));
-      }
-      .explain {
-        margin-top: var(--space-3);
-        color: var(--teal-text);
-        font-size: var(--text-sm);
-      }
+      /* ---------- Chapter headings ---------- */
+      .chapter-head { padding: var(--space-10) 0 var(--space-6); }
+      .chapter-head .layer { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.35rem 0.8rem; border-radius: var(--radius-pill); background: color-mix(in oklch, var(--gold) 16%, transparent); color: var(--gold); font-size: var(--text-sm); font-weight: 650; }
+      .chapter-head h2 { font-size: var(--text-3xl); line-height: var(--display-leading); margin-top: var(--space-4); max-width: 16ch; }
+      .chapter-head p { margin-top: var(--space-4); max-width: 54ch; font-size: var(--text-lg); color: var(--ink-soft); }
 
-      .history {
-        display: grid;
-        grid-template-columns: 9rem minmax(0, 1fr);
-        gap: var(--space-5);
-        align-items: start;
-      }
-      .portrait {
-        aspect-ratio: 4 / 5;
-        border-radius: var(--radius-panel);
-        overflow: hidden;
-      }
-      .portrait canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
-      .credit {
-        font: 400 var(--text-xs) / 1.4 var(--font-body);
-        color: var(--ink-soft);
-        margin-top: var(--space-2);
-      }
+      /* ---------- Chapter 1: the dive (scroll drives the camera) ---------- */
+      .dive { position: relative; }
+      .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+      .stage canvas { width: 100%; height: 100%; display: block; }
+      .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklch, var(--paper-deep) 55%, transparent), transparent 45%); }
+      .steps { position: relative; margin-top: -100svh; z-index: 2; }
+      .step { min-height: 110svh; display: flex; align-items: center; padding-inline: var(--gutter); }
+      .step:first-child { min-height: 100svh; }
+      .card { max-width: 27rem; padding: var(--space-6); border-radius: var(--radius-panel); background: var(--surface); backdrop-filter: blur(var(--surface-blur)) saturate(1.3); -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.3); box-shadow: var(--shadow-panel); font-size: 1.125rem; line-height: 1.6; }
+      .card h3 { font-size: var(--text-xl); margin-bottom: var(--space-3); }
+      .card .k { color: var(--gold); font-weight: 650; }
+      .reveal { opacity: 0; translate: 0 24px; transition: opacity 0.9s var(--ease), translate 0.9s var(--ease); }
+      .reveal.in { opacity: 1; translate: 0 0; }
+      .hud { position: absolute; right: calc(var(--gutter) + var(--rail)); bottom: var(--space-6); z-index: 3; display: grid; justify-items: end; gap: var(--space-2); text-align: right; padding: var(--space-4) var(--space-5); border-radius: var(--radius-panel); background: var(--surface); backdrop-filter: blur(var(--surface-blur)); -webkit-backdrop-filter: blur(var(--surface-blur)); box-shadow: var(--shadow-panel); }
+      .hud .zoom { font: var(--display-weight) clamp(2.5rem, 2rem + 3vw, 5rem) / 1 var(--font-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+      .hud .label { font-size: var(--text-sm); color: var(--ink-soft); }
+      .depth { width: min(22rem, 60vw); height: 6px; border-radius: 3px; background: color-mix(in oklch, var(--ink) 14%, transparent); position: relative; }
+      .depth i { position: absolute; inset: 0 auto 0 0; width: var(--d, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--teal), var(--accent), var(--gold)); }
+      .depth-ticks { display: flex; justify-content: space-between; width: min(22rem, 60vw); font-size: var(--text-xs); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      .place { position: absolute; left: 50%; top: var(--space-9); translate: -50% 0; z-index: 3; padding: 0.4rem 1rem; border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(12px); font-weight: 650; opacity: 0; transition: opacity var(--dur-base) var(--ease); }
+      .place.on { opacity: 1; }
 
-      .ad {
-        margin: var(--space-8) 0 0;
-        font-family: var(--font-body);
-      }
-      .ad .label {
-        font-size: var(--text-xs);
-        color: var(--ink-soft);
-      }
-      .ad .slot {
-        margin-top: var(--space-1);
-        width: min(100%, 728px);
-        height: 90px;
-        border-radius: var(--radius-control);
-        border: 1px dashed var(--line-strong);
-        display: grid;
-        place-items: center;
-        color: var(--ink-soft);
-        font-size: var(--text-sm);
-      }
-      .next {
-        margin-top: var(--space-7);
-        display: flex;
-        gap: var(--space-3);
-        flex-wrap: wrap;
-        font-family: var(--font-body);
-      }
+      /* ---------- Shared figure frame ---------- */
+      .figure { position: relative; border-radius: var(--radius-figure); overflow: hidden; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
+      .figure canvas { display: block; width: 100%; height: 100%; }
 
-      @media (max-width: 960px) {
-        .story {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        .pin {
-          position: sticky;
-          top: 8.5rem;
-          order: -1;
-          z-index: 2;
-          width: 100%;
-          background: var(--paper);
-          padding-bottom: var(--space-3);
-          box-shadow: 0 var(--space-4) var(--space-4) var(--paper);
-        }
-        .pin .frame {
-          aspect-ratio: 16 / 9;
-          max-height: 32vh;
-          width: 100%;
-        }
-        .pin figcaption {
-          display: none;
-        }
-        .prose .step {
-          padding-block: var(--space-6) 20vh;
-        }
-        .layers {
-          top: 4.25rem;
-        }
-        .layers ol {
-          display: flex;
-        }
-        .history {
-          grid-template-columns: 6rem minmax(0, 1fr);
-        }
+      /* ---------- Chapter 2: the rule ---------- */
+      .rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.35em; font: var(--display-weight) clamp(2.4rem, 1.4rem + 4vw, 5.5rem) / 1 var(--font-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-tracking); margin-block: var(--space-4) var(--space-7); }
+      .rule span { display: inline-block; opacity: 0.55; transition: opacity 0.5s var(--ease), color 0.5s var(--ease); }
+      .rule span.lit { opacity: 1; }
+      .rule span.hot { color: var(--gold); opacity: 1; }
+      .rule sup { font-size: 0.5em; }
+      .lab { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-5); align-items: stretch; }
+      .plane { aspect-ratio: 4 / 3; cursor: crosshair; }
+      .plane canvas { position: absolute; inset: 0; }
+      .plane .tip { position: absolute; left: var(--space-4); top: var(--space-4); padding: 0.4rem 0.8rem; border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(12px); font-size: var(--text-sm); pointer-events: none; }
+      .side { display: grid; gap: var(--space-4); align-content: start; }
+      .panel { padding: var(--space-5); border-radius: var(--radius-panel); background: var(--surface-solid); border: 1px solid var(--line); }
+      .panel h3 { font-size: var(--text-lg); margin-bottom: var(--space-3); }
+      .verdict { font: var(--display-weight) var(--text-xl) / 1.2 var(--font-display); font-stretch: var(--display-stretch); min-height: 2.4em; }
+      .verdict.escape { color: var(--gold); }
+      .verdict.stay { color: var(--teal-text); }
+      .steps-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: 0.15rem var(--space-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; max-height: 14rem; overflow: auto; }
+      .steps-list li { display: contents; color: var(--ink-soft); }
+      .steps-list li.far { color: var(--gold); }
+      .bar { height: 6px; align-self: center; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--gold)); width: var(--w); max-width: 100%; }
+      .game { margin-top: var(--space-5); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+      .guess { padding: var(--space-5); border-radius: var(--radius-panel); background: var(--surface-solid); border: 1px solid var(--line); display: grid; gap: var(--space-3); transition: border-color var(--dur-base) var(--ease); }
+      .guess .pin { display: flex; align-items: center; gap: var(--space-3); }
+      .guess .pin b { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 750; }
+      .guess .pin span { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: var(--text-sm); }
+      .guess .choices { display: flex; gap: var(--space-2); }
+      .guess .choices .btn { flex: 1; min-height: 2.75rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
+      .guess .result { min-height: 1.5em; font-size: var(--text-sm); font-weight: 600; }
+      .guess.right { border-color: var(--teal); }
+      .guess.wrong { border-color: var(--gold); }
+      .score { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-5); flex-wrap: wrap; gap: var(--space-3); }
+      .score strong { font: var(--display-weight) var(--text-xl) / 1 var(--font-display); }
+
+      /* ---------- Chapter 3: colour is a stopwatch ---------- */
+      .stopwatch { aspect-ratio: 21 / 9; }
+      .stopwatch .controls { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(var(--surface-blur)); -webkit-backdrop-filter: blur(var(--surface-blur)); box-shadow: var(--shadow-panel); }
+      .play { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; border-radius: 50%; border: 0; background: var(--gold); color: var(--on-gold); cursor: pointer; }
+      .play svg { width: 1.2rem; height: 1.2rem; }
+      .stopwatch input { flex: 1; accent-color: var(--gold); }
+      .stopwatch output { min-width: 7rem; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+      .legend { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--text-sm); color: var(--ink-soft); flex-wrap: wrap; }
+      .legend .ramp { flex: 1; min-width: 12rem; height: 10px; border-radius: 5px; background: linear-gradient(90deg, oklch(0.4 0.08 200), oklch(0.38 0.15 300), oklch(0.78 0.14 80), oklch(0.96 0.02 85)); }
+      .legend .never { display: inline-flex; align-items: center; gap: var(--space-2); }
+      .legend .never i { width: 14px; height: 14px; border-radius: 4px; background: oklch(0.14 0.02 300); border: 1px solid var(--line-strong); }
+      .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; margin-top: var(--space-6); font-size: 1.0625rem; color: var(--ink-soft); }
+
+      /* ---------- Chapter 4: Julia explorer ---------- */
+      .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+      .pair .figure { aspect-ratio: 1; }
+      .pair .m { cursor: crosshair; touch-action: none; }
+      .cross { position: absolute; width: 2.25rem; height: 2.25rem; margin: -1.125rem 0 0 -1.125rem; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 4px oklch(0 0 0 / 0.35), 0 0 24px var(--gold); pointer-events: none; }
+      .figlabel { position: absolute; left: var(--space-4); bottom: var(--space-4); padding: 0.35rem 0.8rem; border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(12px); font-size: var(--text-sm); font-variant-numeric: tabular-nums; font-weight: 600; }
+      .found { position: absolute; right: var(--space-4); top: var(--space-4); padding: 0.45rem 0.9rem; border-radius: var(--radius-pill); background: var(--gold); color: var(--on-gold); font-weight: 700; font-size: var(--text-sm); opacity: 0; translate: 0 -6px; transition: all var(--dur-base) var(--ease); }
+      .found.on { opacity: 1; translate: 0 0; }
+      .named { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+      .named > span { font-size: var(--text-sm); color: var(--ink-soft); margin-right: var(--space-2); }
+      .named button { min-height: 2.5rem; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-solid); color: var(--ink); font: 550 var(--text-sm) / 1 var(--font-body); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); }
+      .named button[data-got='true']::before { content: '✦'; color: var(--gold); }
+      .named button:hover { border-color: var(--line-strong); }
+
+      /* ---------- History: a real sequence, so it reads left to right by year ---------- */
+      .timeline { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--space-4); overflow-x: auto; padding-bottom: var(--space-4); scroll-snap-type: x mandatory; }
+      .era { scroll-snap-align: start; border-radius: var(--radius-panel); background: var(--surface-solid); border: 1px solid var(--line); overflow: hidden; display: grid; grid-template-rows: 10rem auto; }
+      .era canvas { width: 100%; height: 100%; display: block; }
+      .era div { padding: var(--space-5); }
+      .era time { font: var(--display-weight) var(--text-2xl) / 1 var(--font-display); font-stretch: var(--display-stretch); color: var(--gold); }
+      .era p { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--ink-soft); }
+      .era p strong { color: var(--ink); display: block; font-size: var(--text-base); margin-bottom: var(--space-1); }
+      .era.you { background: color-mix(in oklch, var(--accent) 16%, var(--surface-solid)); border-color: color-mix(in oklch, var(--accent) 50%, transparent); }
+
+      /* ---------- Finish ---------- */
+      .finish { margin-block: var(--space-10); border-radius: var(--radius-figure); position: relative; overflow: hidden; isolation: isolate; padding: clamp(var(--space-6), 5vw, var(--space-9)); border: 1px solid var(--line); }
+      .finish > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+      .finish::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--paper-deep) 35%, transparent); }
+      .finish h2 { font-size: var(--text-3xl); max-width: 12ch; }
+      .medals { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-block: var(--space-6); }
+      .medal { display: grid; justify-items: center; gap: var(--space-2); width: 6.5rem; text-align: center; font-size: var(--text-xs); color: var(--ink-soft); }
+      .medal canvas { width: 5rem; height: 5rem; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 4px color-mix(in oklch, var(--gold) 20%, transparent); }
+      .medal.locked canvas { filter: grayscale(1) brightness(0.45); border-color: var(--line-strong); box-shadow: none; }
+      .finish .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+      /* ---------- Toast for discoveries ---------- */
+      .toast { position: fixed; left: 50%; top: 5.5rem; z-index: 30; translate: -50% -20px; opacity: 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2); border-radius: var(--radius-pill); background: var(--surface-solid); box-shadow: var(--shadow-lift); border: 1px solid color-mix(in oklch, var(--gold) 50%, transparent); transition: all 0.6s var(--ease); pointer-events: none; }
+      .toast.on { opacity: 1; translate: -50% 0; }
+      .toast canvas { width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+      .toast small { display: block; color: var(--gold); font-weight: 700; font-size: var(--text-xs); }
+      .toast span { font-weight: 650; }
+
+      @media (max-width: 900px) {
+        .rail { right: auto; left: 50%; top: auto; bottom: var(--space-3); translate: -50% 0; grid-auto-flow: column; }
+        .rail a span { display: none; }
+        .hud { right: var(--gutter); bottom: 5.5rem; padding: var(--space-3) var(--space-4); }
+        .hud .zoom { font-size: 2rem; }
+        .hud .label, .depth-ticks { display: none; }
+        .depth { width: 8rem; }
+        .lab, .two, .pair, .game { grid-template-columns: minmax(0, 1fr); }
+        .stopwatch { aspect-ratio: 4 / 5; }
+        .place { top: 5.5rem; }
+        .hero .hint { display: none; }
       }
+      @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; translate: none; } .hero .hint i::after { animation: none; } }
     </style>
   </head>
   <body>
@@ -398,207 +202,483 @@
       </button>
     </header>
 
-    <main id="main">
-      <div class="lesson-head">
-        <p class="crumbs"><a href="#">Learn</a> / Intermediate</p>
-        <h1>The Mandelbrot set</h1>
-        <p class="dek">One rule, repeated forever, draws the most famous shape in mathematics.</p>
-        <div class="meta">
-          <span class="chip">3 minutes to see it</span>
-          <span class="chip">Uses complex numbers</span>
+    <nav aria-label="Lesson chapters">
+      <ol class="rail" id="rail">
+        <li><a href="#see"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg><span>See it: the dive</span></a></li>
+        <li><a href="#rule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h4l3-7 3 14 3-7h3" /></svg><span>Understand it: the rule</span></a></li>
+        <li><a href="#colour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="7" /><path d="M12 13V9M10 3h4" /></svg><span>Understand it: colour</span></a></li>
+        <li><a href="#deeper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3c5 3 5 15 0 18M12 3C7 6 7 18 12 21M3 12h18" /></svg><span>Go deeper: Julia sets</span></a></li>
+        <li><a href="#history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg><span>History</span></a></li>
+      </ol>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <section class="hero" aria-labelledby="title">
+        <canvas id="hero" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <p class="crumbs"><a href="#">Learn</a> / Escape-time fractals</p>
+          <h1 id="title">The Mandelbrot set</h1>
+          <p class="dek">One rule, repeated forever, draws a coastline you could zoom into for the rest of your life and never see the same view twice.</p>
+          <div class="meta">
+            <div><b>8 min</b>to finish</div>
+            <div><b>4</b>things to try</div>
+            <div><b id="disc-count">0 of 5</b>places to find</div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="#see">Start the dive</a>
+            <a class="btn btn-quiet" href="#rule">Skip to the rule</a>
+          </div>
         </div>
-      </div>
+        <p class="hint"><i aria-hidden="true"></i>Scroll to fly in</p>
+      </section>
 
-      <nav class="layers" aria-label="Lesson layers">
-        <ol>
-          <li>
-            <a href="#see" aria-current="true"
-              ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Finished"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>See it</a
-            >
-          </li>
-          <li><a href="#understand">Understand it</a></li>
-          <li><a href="#deeper">Go deeper</a></li>
-          <li><a href="#history">History</a></li>
-        </ol>
-      </nav>
+      <!-- Chapter 1: scroll drives a camera into the set -->
+      <section class="dive" id="see" aria-label="See it: a dive into the set">
+        <div class="stage">
+          <canvas id="dive" role="img" aria-label="A live view of the Mandelbrot set that zooms as you scroll"></canvas>
+          <p class="place" id="place" aria-live="polite"></p>
+          <div class="hud" aria-hidden="true">
+            <span class="label">Zoom</span>
+            <span class="zoom" id="zoom">×1</span>
+            <div class="depth"><i id="depth"></i></div>
+            <div class="depth-ticks"><span>×1</span><span>×10</span><span>×100</span><span>×1,000</span></div>
+          </div>
+        </div>
+        <div class="steps">
+          <div class="step"><div class="card reveal"><h3>A black beetle with a glowing edge</h3><p>From far away, that is all it is. A heart with a ball on top, fringed with gold. Keep scrolling, and we will fly into the crease where the two meet.</p></div></div>
+          <div class="step"><div class="card reveal"><h3>Seahorse Valley</h3><p>The crease is full of curling tails. Mathematicians really do call this <span class="k">Seahorse Valley</span>. You are now about thirty times closer than when you started.</p></div></div>
+          <div class="step"><div class="card reveal"><h3>Spirals made of spirals</h3><p>Every tail is a spiral, and every arm of the spiral is made of smaller spirals. You are <span class="k">three thousand times</span> closer, and the detail has not thinned out at all.</p></div></div>
+          <div class="step"><div class="card reveal"><h3>Back out, and down the spike</h3><p>Let's pull back and head for the thin spike pointing left. It looks bare from far away. It isn't.</p></div></div>
+          <div class="step"><div class="card reveal"><h3>The whole set, again</h3><p>Sitting on the spike is a perfect copy of the shape you started with, ninety times smaller. There are infinitely many of these copies, all along the edge.</p></div></div>
+        </div>
+      </section>
 
-      <div class="story">
-        <article class="prose">
-          <section id="see" aria-labelledby="see-h">
-            <h2 id="see-h">See it</h2>
-            <div class="step" data-view="0">
-              <p>
-                Look at this black shape. A heart with a ball on top, a little like a beetle seen from above. From far away, that is all it is.
-              </p>
+      <!-- Chapter 2: the rule, hands on -->
+      <section class="wrap" id="rule" aria-labelledby="rule-h">
+        <header class="chapter-head">
+          <span class="layer">Understand it</span>
+          <h2 id="rule-h">The whole picture comes from one line</h2>
+          <p>Pick a point <i>c</i>. Start at zero. Square it, add <i>c</i>, and repeat. If the number runs away, the point is outside the set. If it stays close forever, the point is inside.</p>
+        </header>
+        <p class="rule" id="rule-eq" aria-label="z becomes z squared plus c"><span>z</span><span>→</span><span>z<sup>2</sup></span><span>+</span><span>c</span></p>
+        <div class="lab">
+          <div class="figure plane" id="plane">
+            <canvas id="plane-bg" aria-hidden="true"></canvas>
+            <canvas id="plane-fx" role="img" aria-label="The plane of points. Click a point to watch its orbit."></canvas>
+            <p class="tip">Click anywhere to follow a point</p>
+          </div>
+          <div class="side">
+            <div class="panel" aria-live="polite">
+              <h3>Your point</h3>
+              <p class="verdict" id="verdict">Click the picture to pick a point.</p>
+              <ol class="steps-list" id="orbit-list"></ol>
             </div>
-            <div class="step" data-view="1">
-              <p>
-                Now look at the edge. It is not a line. It frays into tendrils and curls, and every curl is fringed with smaller curls. Mathematicians
-                call this <span class="term" tabindex="0" data-def="Looking similar at different zoom levels: the parts echo the whole.">self-similarity</span>.
-              </p>
-            </div>
-            <div class="step" data-view="2">
-              <p>
-                Keep going. In a valley between the heart and the ball, the curls become seahorse tails. The edge never smooths out, no matter how close
-                you get. You could zoom for a lifetime and never reach the end.
-              </p>
-            </div>
-            <div class="step" data-view="3">
-              <p>
-                And here, about seventy times smaller than where we began, is the beetle again: a perfect tiny copy of the whole set, wrapped in its own
-                curls.
-              </p>
-              <p><a href="./sandbox.html">Try it yourself: find another copy in the sandbox.</a></p>
-            </div>
-          </section>
+          </div>
+        </div>
 
-          <section id="understand" aria-labelledby="und-h">
-            <h2 id="und-h">Understand it</h2>
-            <p>
-              Pick a number <em>c</em>. Start at zero, square it, add <em>c</em>, and repeat. If the numbers stay small forever, <em>c</em> is in the
-              set and we paint it dark. If they run off towards infinity, <em>c</em> is outside, and the colour shows how fast it escaped.
-            </p>
-            <div class="widget" role="group" aria-labelledby="pi-h">
-              <h3 id="pi-h">Iterate a point by hand</h3>
-              <p class="cap">Each row is one step: the last value squared, plus c. Press Next and watch it stay or escape.</p>
-              <div class="iter-row">
-                <label class="f">c, real part<input class="num" value="1" inputmode="decimal" /></label>
-                <label class="f">c, imaginary part<input class="num" value="0" inputmode="decimal" /></label>
-                <button class="btn btn-primary" type="button">Next step</button>
-                <button class="btn btn-quiet" type="button">Start over</button>
-              </div>
-              <ol class="orbit" aria-live="polite">
-                <li><span class="n">z₁</span><span>0² + 1 = 1</span><span></span></li>
-                <li><span class="n">z₂</span><span>1² + 1 = 2</span><span></span></li>
-                <li><span class="n">z₃</span><span>2² + 1 = 5</span><span class="esc">Escaped</span></li>
-              </ol>
-            </div>
-            <p>
-              Do that for every pixel on the screen, and the picture draws itself. That is the whole secret: one rule, run millions of times.
-            </p>
-            <div class="widget quiz">
-              <h3>Check your intuition</h3>
-              <p class="cap">Three questions. No scores, just explanations.</p>
-              <fieldset>
-                <legend>1 of 3. Is c = −1 in the Mandelbrot set?</legend>
-                <label class="opt right"><input type="radio" name="q1" checked /> Yes</label>
-                <label class="opt"><input type="radio" name="q1" /> No</label>
-                <p class="explain">Right. 0, −1, 0, −1… The values bounce between two numbers forever and never escape.</p>
-              </fieldset>
-            </div>
-          </section>
+        <h3 style="font-size: var(--text-2xl); margin-top: var(--space-8)">Your turn: escape or stay?</h3>
+        <p style="color: var(--ink-soft); margin-top: var(--space-2)">Three points are pinned on the picture above. Guess first, then watch.</p>
+        <div class="game" id="game"></div>
+        <div class="score"><span><strong id="score">0 of 3</strong> right so far</span><span style="color: var(--ink-soft); font-size: var(--text-sm)">Points near the edge are the hard ones. That is where all the detail lives.</span></div>
+      </section>
 
-          <section id="deeper" aria-labelledby="deep-h">
-            <h2 id="deep-h">Go deeper</h2>
-            <p>
-              Formally, the Mandelbrot set is the set of complex parameters <em>c</em> for which the orbit of 0 under <em>f</em><sub>c</sub>(<em>z</em>) =
-              <em>z</em>² + <em>c</em> stays bounded. Once |<em>z</em><sub>n</sub>| exceeds 2 it is guaranteed to escape, which is why 2 is the classic
-              escape radius.
-            </p>
-            <p>
-              The smooth colours come from the normalised iteration count <em>ν</em> = <em>n</em> + 1 − log₂ log |<em>z</em><sub>n</sub>|, which removes
-              the bands you would see with whole numbers. Its boundary has Hausdorff dimension exactly 2, proved by Mitsuhiro Shishikura in 1998.
-            </p>
-          </section>
+      <!-- Chapter 3: colour -->
+      <section class="wrap" id="colour" aria-labelledby="colour-h">
+        <header class="chapter-head">
+          <span class="layer">Understand it</span>
+          <h2 id="colour-h">Colour is a stopwatch</h2>
+          <p>The black part is the set. The colour outside it counts how many steps each point took to run away. Press play and watch the computer give itself more steps.</p>
+        </header>
+        <div class="figure stopwatch">
+          <canvas id="sw" role="img" aria-label="The set drawn with a limited number of steps"></canvas>
+          <div class="controls">
+            <button class="play" id="sw-play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg></button>
+            <label class="sr-only" for="sw-r">Steps allowed</label>
+            <input id="sw-r" type="range" min="1" max="250" value="250" />
+            <output id="sw-o" for="sw-r">250 steps</output>
+          </div>
+        </div>
+        <div class="legend"><span>Ran away fast</span><span class="ramp" aria-hidden="true"></span><span>Took ages</span><span class="never"><i aria-hidden="true"></i>Never ran away</span></div>
+        <div class="two">
+          <p>With only a few steps, almost every point looks like it stays, so you see a fat blob. Each extra step lets more points prove they escape, and the blob is carved into the real shape.</p>
+          <p>This is why deep zooms need more steps. Points near the edge take thousands of steps to decide, so the sandbox raises the count for you as you dive.</p>
+        </div>
+      </section>
 
-          <section id="history" aria-labelledby="his-h">
-            <h2 id="his-h">History</h2>
-            <div class="history">
-              <div>
-                <div class="portrait"><canvas id="portrait" role="img" aria-label="Fractal-art silhouette portrait of Benoit Mandelbrot, made of tiny points."></canvas></div>
-                <p class="credit">Stylised silhouette. No public-domain photo exists.</p>
-              </div>
-              <div>
-                <p>
-                  In 1980, at IBM’s research centre in New York, Benoit Mandelbrot printed the set for the first time on a line printer, all
-                  asterisks and specks. He thought the specks were dirt on the paper. They were baby copies of the set.
-                </p>
-              </div>
-            </div>
-            <aside class="ad" aria-label="Advertisement">
-              <p class="label">Advertisement</p>
-              <div class="slot">One static ad, only here, never for Pro</div>
-            </aside>
-            <div class="next">
-              <a class="btn btn-primary" href="#">Next lesson: Julia sets</a>
-              <a class="btn btn-quiet" href="./sandbox.html">Open in sandbox</a>
-            </div>
-          </section>
-        </article>
+      <!-- Chapter 4: every point owns a Julia set -->
+      <section class="wrap" id="deeper" aria-labelledby="deeper-h">
+        <header class="chapter-head">
+          <span class="layer">Go deeper</span>
+          <h2 id="deeper-h">Every point has a Julia set</h2>
+          <p>Keep <i>c</i> fixed and start each point somewhere other than zero, and you get a Julia set. Drag across the Mandelbrot set on the left and watch its Julia set change. Points inside give one connected shape. Points outside shatter into dust.</p>
+        </header>
+        <div class="pair">
+          <div class="figure m" id="pm"><canvas id="jm" role="img" aria-label="The Mandelbrot set. Drag to choose c."></canvas><span class="cross" id="cross"></span><span class="figlabel" id="clabel">c = −0.123 + 0.745i</span></div>
+          <div class="figure"><canvas id="jj" role="img" aria-label="The Julia set for the chosen c"></canvas><span class="figlabel" id="jname">Douady's rabbit</span><span class="found" id="jfound">New place found</span></div>
+        </div>
+        <div class="named" id="named"><span>Famous ones to find:</span></div>
+      </section>
 
-        <aside class="pin" aria-label="Figure">
-          <figure>
-            <div class="frame">
-              <canvas id="fig" role="img" aria-label="The Mandelbrot set, zooming in as you scroll."></canvas>
-              <span class="zoomtag" id="zt">Zoom ×1</span>
-            </div>
-            <figcaption><span id="figcap">The whole set, from far away.</span><a href="./sandbox.html">Open in sandbox</a></figcaption>
-          </figure>
-        </aside>
-      </div>
+      <!-- History -->
+      <section class="wrap" id="history" aria-labelledby="history-h">
+        <header class="chapter-head">
+          <span class="layer">History</span>
+          <h2 id="history-h">A shape nobody could see for sixty years</h2>
+          <p>The maths came first. The pictures had to wait for computers.</p>
+        </header>
+        <div class="timeline">
+          <article class="era"><canvas data-era="1"></canvas><div><time>1918</time><p><strong>Julia and Fatou</strong>Gaston Julia and Pierre Fatou study what happens when you repeat a rule like this one. They prove a great deal, but they cannot draw it.</p></div></article>
+          <article class="era"><canvas data-era="2"></canvas><div><time>1980</time><p><strong>Mandelbrot at IBM</strong>Benoit Mandelbrot plots the set by computer. The first printouts are so rough he wonders if the specks are dirt on the printer.</p></div></article>
+          <article class="era"><canvas data-era="3"></canvas><div><time>1985</time><p><strong>The world sees it</strong>A Scientific American column shows readers how to draw it on a home computer, and a craze for fractal posters begins.</p></div></article>
+          <article class="era"><canvas data-era="4"></canvas><div><time>1998</time><p><strong>As wiggly as it gets</strong>Mitsuhiro Shishikura's proof is published: the edge has dimension 2, as rough as a curve can possibly be.</p></div></article>
+          <article class="era you"><canvas data-era="5"></canvas><div><time>Today</time><p><strong>You</strong>Your browser draws these views millions of times faster than Mandelbrot's computer could. Go find a place nobody has looked at yet.</p></div></article>
+        </div>
+      </section>
+
+      <section class="wrap" aria-labelledby="done-h">
+        <div class="finish">
+          <canvas id="finish" aria-hidden="true"></canvas>
+          <h2 id="done-h">You've reached the end of the dive</h2>
+          <p style="margin-top: var(--space-3); color: var(--ink-soft); max-width: 44ch">Here are the places you found on the way. Each one opens in the sandbox exactly as you saw it.</p>
+          <div class="medals" id="medals"></div>
+          <div class="actions">
+            <a class="btn btn-primary" href="./sandbox.html">Open Seahorse Valley in the sandbox</a>
+            <a class="btn btn-quiet" href="#">Next lesson: Julia sets</a>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><canvas id="toast-c" aria-hidden="true"></canvas><div><small>Place found</small><span id="toast-t"></span></div></div>
 
     <svg width="0" height="0" style="position: absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><g id="mark-g"></g></symbol></svg>
     <script src="./fractal.js"></script>
     <script>
       {
-        fetch('./mark.svg')
-          .then((r) => r.text())
-          .then((s) => {
-            const d = new DOMParser().parseFromString(s, 'image/svg+xml');
-            const g = document.getElementById('mark-g');
-            for (const n of d.documentElement.children) g.appendChild(document.importNode(n, true));
-          });
-        const VIEWS = [
-          { center: [-0.6, 0], zoom: 1.05, cap: 'The whole set, from far away.' },
-          { center: [-0.75, 0.1], zoom: 5, cap: 'The edge frays into curls.' },
-          { center: [-0.7436, 0.1318], zoom: 120, cap: 'Seahorse Valley.' },
-          { center: [-1.7549, 0], zoom: 70, cap: 'A tiny copy of the whole set.' },
-        ];
-        const fig = createFractal(document.getElementById('fig'), { mode: 'mandelbrot', iter: 700, animate: 'none', ...VIEWS[0] });
-        const zt = document.getElementById('zt');
-        const cap = document.getElementById('figcap');
-        const show = (i) => {
-          const v = VIEWS[i];
-          fig.set({ center: v.center, zoom: v.zoom });
-          zt.textContent = 'Zoom ×' + Math.round(v.zoom).toLocaleString('en');
-          cap.textContent = v.cap;
-        };
-        // The current step is the last one whose top has passed the middle of the screen.
-        const steps = [...document.querySelectorAll('.step')];
-        let cur = -1;
-        const onScroll = () => {
-          let i = 0;
-          for (const s of steps) if (s.getBoundingClientRect().top < innerHeight * 0.55) i = +s.dataset.view;
-          if (i !== cur) show((cur = i));
-        };
-        addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
+        fetch('./mark.svg').then((r) => r.text()).then((s) => {
+          const d = new DOMParser().parseFromString(s, 'image/svg+xml');
+          const g = document.getElementById('mark-g');
+          for (const n of d.documentElement.children) g.appendChild(document.importNode(n, true));
+        });
+        const $ = (id) => document.getElementById(id);
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fmt = (z) => '×' + Math.round(z).toLocaleString('en-US');
+        const cfmt = (x, y) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(3)} ${y < 0 ? '−' : '+'} ${Math.abs(y).toFixed(3)}i`;
 
-        // Portrait mock: stippled silhouette (the real one comes from make-portrait.ts).
-        const pc = document.getElementById('portrait');
-        const dpr = Math.min(devicePixelRatio || 1, 2);
-        const W = (pc.width = pc.clientWidth * dpr), H = (pc.height = pc.clientHeight * dpr);
-        const g = pc.getContext('2d');
-        let seed = 3;
-        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const inside = (x, y) => {
-          const hx = (x - 0.5) / 0.2, hy = (y - 0.36) / 0.25;
-          const head = hx * hx + hy * hy < 1;
-          const sx = (x - 0.5) / 0.46, sy = (y - 1.05) / 0.36;
-          return head || sx * sx + sy * sy < 1;
+        // ---------- Discoveries (collectables) ----------
+        const PLACES = {
+          seahorse: { name: 'Seahorse Valley', v: { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 30, iter: 500 }, thumb: { center: [-0.7436, 0.1318], zoom: 260, iter: 800 } },
+          spiral: { name: 'Spirals of spirals', v: { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 3000, iter: 1400 } },
+          minibrot: { name: 'A copy of the whole set', v: { mode: 'mandelbrot', center: [-1.7549, 0], zoom: 90, iter: 600 } },
+          rabbit: { name: "Douady's rabbit", v: { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.15, iter: 300 } },
+          basilica: { name: 'The Basilica', v: { mode: 'julia', c: [-1, 0], center: [0, 0], zoom: 1.15, iter: 300 } },
         };
-        const cols = ['#0f5c63', '#55218c', '#d9a93a'];
-        for (let i = 0; i < 9000; i++) {
-          const x = rnd(), y = rnd();
-          const on = inside(x, y);
-          if (!on && rnd() > 0.04) continue;
-          g.fillStyle = cols[Math.floor(rnd() * 3)];
-          g.globalAlpha = on ? 0.85 : 0.35;
-          g.beginPath();
-          g.arc(x * W, y * H, (on ? 1.3 : 0.9) * dpr, 0, 7);
-          g.fill();
+        const got = new Set();
+        const toastFig = createFractal($('toast-c'), { animate: 'none', ...PLACES.seahorse.v });
+        let toastTimer = 0;
+        function discover(id) {
+          if (got.has(id)) return false;
+          got.add(id);
+          $('disc-count').textContent = `${got.size} of 5`;
+          toastFig.set({ relief: 0.6, ...PLACES[id].v, ...(PLACES[id].thumb || {}) });
+          $('toast-t').textContent = `${PLACES[id].name} · ${got.size} of 5`;
+          $('toast').classList.add('on');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3200);
+          renderMedals();
+          document.querySelectorAll('#named button').forEach((b) => (b.dataset.got = String(got.has(b.dataset.id))));
+          return true;
         }
+
+        // ---------- Hero: a Julia set that follows the pointer ----------
+        // The pointer nudges c a little around a rich value, so the shape breathes but never falls apart.
+        const HC = [-0.8, 0.156];
+        const hero = createFractal($('hero'), { mode: 'julia', c: HC.slice(), center: [-0.62, 0], zoom: 1.35, iter: 280, animate: 'drift', relief: 0.6 });
+        addEventListener('pointermove', (e) => {
+          if (scrollY > innerHeight) return;
+          const dx = e.clientX / innerWidth - 0.5, dy = e.clientY / innerHeight - 0.5;
+          hero.set({ target: [HC[0] + dx * 0.05, HC[1] - dy * 0.05] });
+        });
+
+        // ---------- Chapter 1: scroll-scrubbed camera ----------
+        const K = [
+          { c: [-0.6, 0], z: 1.1 },
+          { c: [-0.7453, 0.1127], z: 30, id: 'seahorse' },
+          { c: [-0.743643887, 0.131825904], z: 3000, id: 'spiral' },
+          { c: [-1.05, 0], z: 1.6 },
+          { c: [-1.7549, 0], z: 90, id: 'minibrot' },
+        ];
+        const dive = createFractal($('dive'), { mode: 'mandelbrot', center: K[0].c, zoom: K[0].z, iter: 500, animate: 'none', live: true, relief: 0.65 });
+        // Zoom toward a point: the centre moves so the target keeps its place on screen while the zoom changes.
+        function cam(a, b, t) {
+          const s = t * t * (3 - 2 * t);
+          const z = Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * s);
+          const w = (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z);
+          return { center: [a.c[0] + (b.c[0] - a.c[0]) * w, a.c[1] + (b.c[1] - a.c[1]) * w], zoom: z };
+        }
+        let lastPlace = '';
+        function onScroll() {
+          const sec = $('see');
+          const r = sec.getBoundingClientRect();
+          const total = sec.offsetHeight - innerHeight;
+          const p = Math.min(1, Math.max(0, -r.top / total)) * (K.length - 1);
+          const i = Math.min(K.length - 2, Math.floor(p));
+          const t = Math.min(1, Math.max(0, (p - i - 0.2) / 0.6));
+          const v = cam(K[i], K[i + 1], t);
+          dive.set({ ...v, iter: Math.round(300 + 260 * Math.log10(v.zoom)) });
+          $('zoom').textContent = fmt(v.zoom);
+          $('depth').style.setProperty('--d', Math.min(100, (Math.log10(v.zoom) / 3.5) * 100) + '%');
+          const near = K.find((k) => k.id && Math.abs(Math.log(v.zoom / k.z)) < 0.15);
+          const place = near ? PLACES[near.id].name : '';
+          if (place !== lastPlace) {
+            $('place').textContent = place;
+            $('place').classList.toggle('on', !!place);
+            lastPlace = place;
+            if (near) discover(near.id);
+          }
+          railUpdate();
+        }
+
+        // ---------- Rail ----------
+        const railLinks = [...document.querySelectorAll('#rail a')];
+        const chapters = railLinks.map((a) => document.querySelector(a.getAttribute('href')));
+        function railUpdate() {
+          $('rail').classList.toggle('on', scrollY > innerHeight * 0.6);
+          chapters.forEach((sec, i) => {
+            const r = sec.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, (innerHeight * 0.5 - r.top) / r.height));
+            railLinks[i].style.setProperty('--p', p);
+            railLinks[i].classList.toggle('done', p >= 1);
+            if (p > 0 && p < 1) railLinks[i].setAttribute('aria-current', 'step');
+            else railLinks[i].removeAttribute('aria-current');
+          });
+        }
+        let ticking = false;
+        addEventListener('scroll', () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => { ticking = false; onScroll(); });
+        }, { passive: true });
+
+        // ---------- Reveals: one orchestrated rise per story card ----------
+        const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.35 });
+        document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+        // ---------- Chapter 2: orbit lab ----------
+        const VIEW = { cx: -0.7, h: 2.32 };
+        createFractal($('plane-bg'), { animate: 'none', mode: 'mandelbrot', center: [VIEW.cx, 0], zoom: 4 / VIEW.h, iter: 200, relief: 0.35, glow: 0.4 });
+        const fx = $('plane-fx');
+        const g = fx.getContext('2d');
+        const scale = () => Math.min(fx.clientWidth, fx.clientHeight) / VIEW.h;
+        const toPx = (x, y) => [fx.clientWidth / 2 + (x - VIEW.cx) * scale(), fx.clientHeight / 2 - y * scale()];
+        const fromPx = (px, py) => [(px - fx.clientWidth / 2) / scale() + VIEW.cx, -(py - fx.clientHeight / 2) / scale()];
+        function orbit(cx, cy, max = 60) {
+          const pts = [[0, 0]];
+          let x = 0, y = 0;
+          for (let i = 0; i < max; i++) {
+            [x, y] = [x * x - y * y + cx, 2 * x * y + cy];
+            pts.push([x, y]);
+            if (x * x + y * y > 4) return { pts, escaped: true, n: i + 1 };
+          }
+          return { pts, escaped: false, n: max };
+        }
+        const pins = [
+          { l: 'A', c: [-1.0, 0.0] },
+          { l: 'B', c: [0.36, 0.1] },
+          { l: 'C', c: [-0.123, 0.745] },
+        ];
+        const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v);
+        function drawPins() {
+          for (const p of pins) {
+            const [x, y] = toPx(...p.c);
+            g.fillStyle = css('--accent');
+            g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill();
+            g.fillStyle = css('--on-accent');
+            g.font = '700 12px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText(p.l, x, y + 0.5);
+          }
+        }
+        function sizeFx() {
+          const d = Math.min(devicePixelRatio || 1, 2);
+          fx.width = fx.clientWidth * d; fx.height = fx.clientHeight * d;
+          g.setTransform(d, 0, 0, d, 0, 0);
+          drawPins();
+        }
+        new ResizeObserver(sizeFx).observe(fx);
+        let anim = 0;
+        function play(cx, cy, done) {
+          cancelAnimationFrame(anim);
+          const o = orbit(cx, cy);
+          const list = $('orbit-list');
+          list.innerHTML = '';
+          $('verdict').className = 'verdict';
+          $('verdict').textContent = `c = ${cfmt(cx, cy)}`;
+          const eq = [...document.querySelectorAll('#rule-eq span')];
+          const shown = Math.min(o.pts.length - 1, 24);
+          let k = 0;
+          const t0 = performance.now();
+          const per = reduced ? 0 : 240;
+          const frame = (now) => {
+            const upto = per ? Math.min(shown, Math.floor((now - t0) / per)) : shown;
+            g.clearRect(0, 0, fx.clientWidth, fx.clientHeight);
+            drawPins();
+            g.lineWidth = 1.5;
+            for (let i = 1; i <= upto; i++) {
+              const a = toPx(...o.pts[i - 1]), b = toPx(...o.pts[i]);
+              const fade = 0.25 + 0.75 * (i / Math.max(1, upto));
+              g.strokeStyle = `oklch(0.82 0.13 85 / ${fade})`;
+              g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+              g.fillStyle = i === upto ? 'oklch(0.97 0.04 85)' : `oklch(0.82 0.13 85 / ${fade})`;
+              g.beginPath(); g.arc(...b, i === upto ? 5 : 2.5, 0, 7); g.fill();
+            }
+            const [px, py] = toPx(cx, cy);
+            g.strokeStyle = 'oklch(0.97 0.02 85)'; g.lineWidth = 2;
+            g.beginPath(); g.arc(px, py, 8, 0, 7); g.stroke();
+            while (k < upto) {
+              k++;
+              const r = Math.hypot(...o.pts[k]);
+              const li = document.createElement('li');
+              if (r > 2) li.className = 'far';
+              li.innerHTML = `<span>step ${k}</span><span class="bar" style="--w:${Math.min(100, (r / 2) * 100)}%"></span><span>${r > 99 ? 'far away' : r.toFixed(2)}</span>`;
+              list.append(li);
+              list.scrollTop = list.scrollHeight;
+              eq.forEach((s, j) => { s.classList.add('lit'); s.classList.toggle('hot', j === k % eq.length); });
+            }
+            if (upto < shown) anim = requestAnimationFrame(frame);
+            else {
+              eq.forEach((s) => s.classList.remove('hot'));
+              const v = $('verdict');
+              v.className = 'verdict ' + (o.escaped ? 'escape' : 'stay');
+              v.textContent = o.escaped ? `Escapes after ${o.n} steps` : 'Stays close: inside the set';
+              if (done) done(o);
+            }
+          };
+          anim = requestAnimationFrame(frame);
+        }
+        // Show one orbit the first time the lab comes into view, so the panel is never empty.
+        new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); play(-0.75, 0.12); } }, { threshold: 0.5 }).observe(fx);
+        fx.addEventListener('click', (e) => {
+          const r = fx.getBoundingClientRect();
+          play(...fromPx(e.clientX - r.left, e.clientY - r.top));
+        });
+
+        // Prediction game
+        let score = 0;
+        pins.forEach((p) => {
+          const el = document.createElement('div');
+          el.className = 'guess';
+          el.innerHTML = `<div class="pin"><b>${p.l}</b><span>c = ${cfmt(...p.c)}</span></div><div class="choices"><button class="btn btn-quiet" data-g="stay" type="button">Stays</button><button class="btn btn-quiet" data-g="escape" type="button">Escapes</button></div><p class="result" aria-live="polite"></p>`;
+          el.addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b || el.dataset.done) return;
+            el.dataset.done = '1';
+            el.querySelectorAll('button').forEach((x) => (x.disabled = true));
+            $('plane').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+            play(...p.c, (o) => {
+              const ok = (o.escaped ? 'escape' : 'stay') === b.dataset.g;
+              if (ok) score++;
+              $('score').textContent = `${score} of 3`;
+              el.classList.add(ok ? 'right' : 'wrong');
+              el.querySelector('.result').textContent = (ok ? 'Right. ' : 'Not this time. ') + (o.escaped ? `It escaped after ${o.n} steps.` : 'It never ran away.');
+            });
+          });
+          $('game').append(el);
+        });
+
+        // ---------- Chapter 3: stopwatch ----------
+        const sw = createFractal($('sw'), { mode: 'mandelbrot', center: [-0.7, 0.0], zoom: 1.6, iter: 250, animate: 'none', relief: 0.4, inside: [0.24, 0.14, 0.4], bailout: 4 });
+        const swr = $('sw-r');
+        const swSet = (n) => { swr.value = n; $('sw-o').textContent = `${n} step${n == 1 ? '' : 's'}`; sw.set({ iter: +n }); };
+        swr.addEventListener('input', () => swSet(swr.value));
+        let swAnim = 0;
+        $('sw-play').addEventListener('click', () => {
+          cancelAnimationFrame(swAnim);
+          const t0 = performance.now();
+          const D = reduced ? 1 : 6000;
+          const f = (now) => {
+            const k = Math.min(1, (now - t0) / D);
+            swSet(Math.max(1, Math.round(Math.pow(250, k))));
+            if (k < 1) swAnim = requestAnimationFrame(f);
+          };
+          swAnim = requestAnimationFrame(f);
+        });
+        new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); $('sw-play').click(); } }, { threshold: 0.6 }).observe($('sw'));
+
+        // ---------- Chapter 4: Julia explorer ----------
+        const JV = { center: [-0.6, 0], zoom: 1.05 };
+        createFractal($('jm'), { mode: 'mandelbrot', ...JV, iter: 300, animate: 'none', relief: 0.5 });
+        const jj = createFractal($('jj'), { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.15, iter: 300, animate: 'follow', relief: 0.6 });
+        const NAMED = [
+          { id: 'rabbit', c: [-0.123, 0.745] },
+          { id: 'basilica', c: [-1, 0] },
+          { name: 'Seahorse spiral', c: [-0.745, 0.113] },
+          { name: 'Dendrite', c: [0, 1] },
+          { name: 'Fatou dust', c: [0.38, 0.35] },
+        ];
+        const pm = $('pm');
+        let curC = [-0.123, 0.745];
+        function placeCross() {
+          const W = pm.clientWidth, H = pm.clientHeight, s = (JV.zoom * Math.min(W, H)) / 4;
+          $('cross').style.left = W / 2 + (curC[0] - JV.center[0]) * s + 'px';
+          $('cross').style.top = H / 2 - (curC[1] - JV.center[1]) * s + 'px';
+        }
+        function setC(x, y, quiet) {
+          curC = [x, y];
+          jj.set({ target: [x, y] });
+          placeCross();
+          $('clabel').textContent = `c = ${cfmt(x, y)}`;
+          const near = NAMED.find((n) => Math.hypot(n.c[0] - x, n.c[1] - y) < 0.045);
+          const inside = !orbit(x, y, 200).escaped;
+          $('jname').textContent = near ? near.name || PLACES[near.id].name : inside ? 'One piece: c is inside' : 'Dust: c is outside';
+          if (!quiet && near && near.id && discover(near.id)) {
+            $('jfound').classList.add('on');
+            setTimeout(() => $('jfound').classList.remove('on'), 2200);
+          }
+        }
+        let dragging = false;
+        const pick = (e) => {
+          const r = pm.getBoundingClientRect();
+          const s = (JV.zoom * Math.min(r.width, r.height)) / 4;
+          setC((e.clientX - r.left - r.width / 2) / s + JV.center[0], -(e.clientY - r.top - r.height / 2) / s + JV.center[1]);
+        };
+        pm.addEventListener('pointerdown', (e) => { dragging = true; pm.setPointerCapture(e.pointerId); pick(e); });
+        pm.addEventListener('pointermove', (e) => dragging && pick(e));
+        pm.addEventListener('pointerup', () => (dragging = false));
+        NAMED.forEach((n) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.id = n.id || '';
+          b.textContent = n.name || PLACES[n.id].name;
+          b.addEventListener('click', () => setC(...n.c));
+          $('named').append(b);
+        });
+        new ResizeObserver(placeCross).observe(pm);
+        setC(...curC, true);
+
+        // ---------- History thumbnails ----------
+        const ERA = {
+          1: { mode: 'julia', c: [-0.4, 0.6], zoom: 1.1, iter: 120, palette: 'ink' },
+          2: { mode: 'mandelbrot', center: [-0.6, 0], zoom: 1.4, iter: 40, palette: 'ink' },
+          3: { mode: 'mandelbrot', center: [-0.75, 0.1], zoom: 6, iter: 300, palette: 'ember' },
+          4: { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 900, iter: 1200, relief: 0.6 },
+          5: { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 6000, iter: 1600, relief: 0.7, palette: 'opal' },
+        };
+        document.querySelectorAll('[data-era]').forEach((c) => createFractal(c, { animate: 'none', ...ERA[c.dataset.era] }));
+
+        // ---------- Finish ----------
+        createFractal($('finish'), { mode: 'mandelbrot', center: [-0.743643887, 0.131825904], zoom: 300, iter: 1000, rot: Math.PI, animate: 'none', relief: 0.7, palette: 'opal' });
+        function renderMedals() {
+          $('medals').innerHTML = '';
+          for (const [id, p] of Object.entries(PLACES)) {
+            const m = document.createElement('div');
+            m.className = 'medal' + (got.has(id) ? '' : ' locked');
+            m.innerHTML = `<canvas></canvas><span>${got.has(id) ? p.name : 'Not found yet'}</span>`;
+            $('medals').append(m);
+            createFractal(m.querySelector('canvas'), { animate: 'none', relief: 0.6, ...p.v, ...(p.thumb || {}) });
+          }
+        }
+        renderMedals();
+        onScroll();
       }
     </script>
   </body>

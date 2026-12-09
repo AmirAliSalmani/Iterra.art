@@ -1,6 +1,6 @@
 # Iterra design system
 
-Status: **approved with one change** (2026-12-09): dark is the default theme on every device; the light theme stays as an option with dimmer paper.
+Status: **round 2 in review** (2026-12-09). Colour, dark default, logo and home are approved. Type, lesson and sandbox were reopened by the owner and redone; the type pairing is awaiting their pick.
 Live review board: https://claude.ai/artifact/74yC4F28FvYj8iEfgpyvP7 (home, lesson and sandbox, desktop and phone, light and dark).
 Source of the mock-ups: `docs/design/mockups/` (open `index.html`).
 
@@ -8,8 +8,9 @@ Source of the mock-ups: `docs/design/mockups/` (open `index.html`).
 
 1. **The fractal is the star.** Live fractals fill the first screen of every main page; UI floats over them on glass (`--surface` + backdrop blur).
 2. **Calm motion.** Slow drift and zoom, ≤ 30 fps, pause when hidden or off-screen, still image under reduced motion, never colour cycling in backgrounds.
-3. **Artistic first, scientific underneath.** Fraunces carries the story; Inter carries every control and number; KaTeX for formulas.
-4. **One accent at a time.** Violet means "you can act here"; gold means "light, highlight, Pro". Neither is used decoratively.
+3. **Artistic first, scientific underneath.** Type pairing under review (see Type below); KaTeX for formulas in the Go deeper layer.
+4. **Every screen gives you something to find.** Named places, discoveries collected as you go, a daily view to match, and the Julia set under the cursor: curiosity is rewarded, never gated.
+5. **One accent at a time.** Violet means "you can act here"; gold means "light, highlight, Pro". Neither is used decoratively.
 
 ## Tokens
 
@@ -24,7 +25,7 @@ All tokens live in `apps/web/src/styles/tokens.css` (plain `oklch()`), bridged t
 | `--gold`               | oklch(0.78 0.13 85)           | oklch(0.82 0.13 85)      | highlights, Pro badge (never text on paper) |
 | `--teal`               | oklch(0.45 0.08 200)          | oklch(0.7 0.09 195)      | jewel tone, success ticks                   |
 
-Type: Fraunces (opsz axis, 480–600) headings; Inter (opsz) body. Major-third scale (`--text-xs` 0.8rem … `--text-xl` 1.5625rem) plus fluid `--text-2xl`, `--text-3xl`, `--text-display`. Reading prose is Fraunces 19 px / 1.7 at 66ch; UI is Inter 16 px / 1.6.
+Type: **under review.** Candidates (all OFL, self-hosted, `docs/design/mockups/type.css`): A Bricolage Grotesque alone (recommended), B Syne + Manrope, C Instrument Serif + Hanken Grotesk, D Unbounded + Atkinson Hyperlegible Next. Round 1 used Fraunces + Inter; the owner rejected them. Major-third scale (`--text-xs` 0.8rem … `--text-xl` 1.5625rem) plus fluid `--text-2xl`, `--text-3xl`, `--text-display`. Reading prose and UI both use the body face.
 
 Space: 4-pt grid (`--space-1` 4 px … `--space-10` 128 px). Radius by hierarchy: controls 8 px, panels 16 px, figures 24 px, pills. Shadows are tinted with violet, never grey. Motion: `--dur-fast` 0.18 s, `--dur-base` 0.35 s, `--dur-slow` 1.2 s, ease `cubic-bezier(0.22, 1, 0.36, 1)`.
 
@@ -35,10 +36,12 @@ Wordmark "Iterra" in Fraunces 600 plus the spiral mark. The mark is traced from 
 ## Page patterns
 
 - **Home:** full-viewport live Julia hero (c follows the pointer around |c| ≈ 0.7885), copy low-left on a paper scrim, then Daily Dive (figure + story + activity), lesson paths by difficulty, a one-sentence Pro line.
-- **Lesson:** title block, sticky layer bar (See it / Understand it / Go deeper / History, ticks for finished layers), 66ch story column with a pinned live figure that changes view per scroll step; widgets are Inter cards; one ad slot labelled "Advertisement" after History, fixed 728×90.
-- **Sandbox:** full-screen canvas; formula chip top-left; 380 px glass tray right (Beginner/Advanced, fractal picker, shape, colour, then Undo/Redo/Surprise me and Share/Save image/Zoom video); mini-map and readout bottom-left; everything fades after 3 s still. Phones: bottom drawer.
+- **Lesson (round 2, a guided dive):** full-bleed live Julia hero with lesson stats (time, things to try, places to find). _See it:_ a sticky full-screen canvas whose camera is scrubbed by scroll through keyframes (whole set → Seahorse Valley ×30 → spirals ×3,000 → back out → a tiny copy ×90), zoom-toward-point interpolation in log space, glass story cards rising over it, a zoom readout with a depth bar, and place names that are collected as discoveries. _Understand it:_ the rule set large with each term lighting as an orbit runs; an orbit lab (click any c to watch its orbit with per-step distance bars and an escape/stay verdict); a three-point prediction game with score; "colour is a stopwatch" replays the set being carved from 1 to 250 steps. _Go deeper:_ drag across the Mandelbrot set to morph its Julia set with famous seeds to find. _History:_ horizontal timeline by year. _Finish:_ collected places as medals that open in the sandbox. A chapter rail (right; bottom on phones) shows progress rings per layer. The single ad slot stays after History.
+- **Sandbox (round 2, an observatory):** full-screen live canvas with 3D relief lighting; the camera flies in on arrival. Left field guide with tabs: Places (named destinations with live thumbnails, depth and "found by n %", fly-to on tap, filters), Challenges (daily "find this view" with a live match score, depth goal, collect copies, streak), Gallery (explorers' views). Right tray: fractal types with thumbnails, Julia seed pad, palettes (Pro marked), colour shift, light dial plus relief, auto detail, power 2–8. Bottom flight deck: undo, back to the whole set, motion (Still, Dive, Drift, Morph; Space toggles Dive), zoom readout with depth meter, Zoom video (Pro). A picture-in-picture shows the Julia set under the cursor; tap it to go there. Discoveries raise a toast and fill the "n of 24 places" ring. Phones: panels start closed and open one at a time from the deck.
 
 ## Review log
+
+- Round 2 (2026-12-09): the owner disliked the fonts, found the lesson boring and the sandbox too simple to hold attention. Built four type pairings with a review switcher on every mock-up, rebuilt the lesson as a scroll-driven dive with hands-on widgets and collectables, and rebuilt the sandbox around places, challenges, motion, relief lighting and the Julia preview. The mock renderer gained palettes, relief lighting, integer powers, interior colour, a bailout option and a camera fly-to.
 
 - Self-critique pass (2026-12-09): moved the hero fractal off the headline, fixed caption specificity, aligned footer to the content grid, fixed the phone header and the phone lesson figure, shared one WebGL context for still images so thumbnails never exhaust GPU contexts, reworked the colour mapping to log scale so deep views keep their jewel tones.
 - Accessibility checks: contrast pairs enforced by test; every canvas has `role="img"` and a description; visible focus ring (`--focus`); skip link; 44 px targets; reduced motion respected.

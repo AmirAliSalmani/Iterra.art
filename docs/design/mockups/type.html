@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iterra type pairings</title>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./site.css" />
+    <link rel="stylesheet" href="./type.css" />
+    <style>
+      body { background: var(--paper-deep); }
+      .wrap { width: min(1320px, 100% - 2 * max(4vw, var(--space-4))); margin: 0 auto; padding: var(--space-8) 0 var(--space-9); }
+      .intro { max-width: 60ch; margin-bottom: var(--space-7); color: var(--ink-soft); font-size: var(--text-lg); }
+      .intro h1 { color: var(--ink); font-size: var(--text-3xl); margin-bottom: var(--space-4); }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+      .spec {
+        position: relative; overflow: hidden; isolation: isolate;
+        border-radius: var(--radius-figure); background: var(--paper);
+        border: 1px solid var(--line); padding: var(--space-6);
+        display: grid; gap: var(--space-4); min-height: 34rem;
+        font-family: var(--font-body);
+      }
+      .spec canvas { position: absolute; inset: 0 -20% 0 30%; width: 90%; height: 100%; z-index: -1; opacity: 0.85; mask-image: linear-gradient(90deg, transparent, #000 45%); }
+      .spec .tag { display: flex; align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); color: var(--ink-soft); }
+      .spec .tag b { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--gold); color: var(--on-gold); font: 700 0.95rem/1 system-ui; }
+      .spec .tag strong { color: var(--ink); font-weight: 650; font-size: var(--text-base); }
+      .spec h2 { font-size: clamp(2.6rem, 1.6rem + 3vw, 4.6rem); line-height: var(--display-leading); max-width: 9ch; align-self: end; }
+      .spec .dek { font-size: 1.125rem; line-height: 1.6; max-width: 38ch; }
+      .spec .ui { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+      .spec .readout { font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--ink-soft); padding: 0.4rem 0.8rem; border-radius: var(--radius-pill); background: var(--surface); backdrop-filter: blur(12px); }
+      .spec .why { font-size: var(--text-sm); color: var(--ink-soft); max-width: 46ch; border-top: 1px solid var(--line); padding-top: var(--space-3); }
+      .rec { position: absolute; top: var(--space-5); right: var(--space-5); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: var(--text-xs); font-weight: 700; }
+      @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="intro">
+        <h1>Pick a voice for Iterra</h1>
+        <p>Four type pairings, each set in the same three jobs: a headline, a reading paragraph and the controls. Every mock-up page also has a switcher at the bottom so you can read the lesson and sandbox in each one.</p>
+      </div>
+      <div class="grid">
+        <article class="spec" data-type="bricolage">
+          <span class="rec">Recommended</span>
+          <canvas data-view="seahorse"></canvas>
+          <p class="tag"><b>A</b><strong>Bricolage Grotesque</strong> one family</p>
+          <h2>One rule, repeated forever</h2>
+          <p class="dek">Pick a point. Square it, add where you started, and do it again. Some points fly off. Others stay forever, and the ones that stay draw this coastline.</p>
+          <div class="ui"><button class="btn btn-primary" type="button">Start exploring</button><span class="readout">×3,240 · −0.7436 + 0.1318i</span></div>
+          <p class="why">Warm, a little quirky, and modern. Its ink traps give the headlines a hand-made edge, and the same family stays calm at reading size, so the whole site feels like one voice.</p>
+        </article>
+        <article class="spec" data-type="syne">
+          <canvas data-view="spiral"></canvas>
+          <p class="tag"><b>B</b><strong>Syne + Manrope</strong> gallery</p>
+          <h2>One rule, repeated forever</h2>
+          <p class="dek">Pick a point. Square it, add where you started, and do it again. Some points fly off. Others stay forever, and the ones that stay draw this coastline.</p>
+          <div class="ui"><button class="btn btn-primary" type="button">Start exploring</button><span class="readout">×3,240 · −0.7436 + 0.1318i</span></div>
+          <p class="why">Art-gallery confidence. Syne's wide, heavy shapes feel like exhibition posters, and Manrope keeps the lessons and controls clean and geometric.</p>
+        </article>
+        <article class="spec" data-type="instrument">
+          <canvas data-view="rabbit"></canvas>
+          <p class="tag"><b>C</b><strong>Instrument Serif + Hanken Grotesk</strong> museum</p>
+          <h2>One rule, repeated forever</h2>
+          <p class="dek">Pick a point. Square it, add where you started, and do it again. Some points fly off. Others stay forever, and the ones that stay draw this coastline.</p>
+          <div class="ui"><button class="btn btn-primary" type="button">Start exploring</button><span class="readout">×3,240 · −0.7436 + 0.1318i</span></div>
+          <p class="why">Elegant and condensed, like a science museum's wall labels. Lighter and quieter than the old serif, with a crisp grotesque doing all the reading and UI work.</p>
+        </article>
+        <article class="spec" data-type="unbounded">
+          <canvas data-view="ship"></canvas>
+          <p class="tag"><b>D</b><strong>Unbounded + Atkinson Hyperlegible</strong> cosmic</p>
+          <h2>One rule, repeated forever</h2>
+          <p class="dek">Pick a point. Square it, add where you started, and do it again. Some points fly off. Others stay forever, and the ones that stay draw this coastline.</p>
+          <div class="ui"><button class="btn btn-primary" type="button">Start exploring</button><span class="readout">×3,240 · −0.7436 + 0.1318i</span></div>
+          <p class="why">Round, wide and space-age, made for big numbers and deep zooms. The body face was designed for readers with low vision, which suits a site that teaches.</p>
+        </article>
+      </div>
+    </main>
+    <script src="./fractal.js"></script>
+    <script>
+      const V = {
+        seahorse: { mode: 'mandelbrot', center: [-0.7453, 0.1127], zoom: 60, iter: 600, relief: 0.8, palette: 'jewel' },
+        spiral: { mode: 'mandelbrot', center: [-0.7746, 0.1243], zoom: 400, iter: 900, relief: 0.7, palette: 'opal' },
+        rabbit: { mode: 'julia', c: [-0.123, 0.745], center: [0, 0], zoom: 1.2, iter: 400, relief: 0.6, palette: 'ocean' },
+        ship: { mode: 'mandelbrot', variant: 'burningShip', center: [-1.762, -0.028], zoom: 22, iter: 500, relief: 0.6, palette: 'ember' },
+      };
+      document.querySelectorAll('canvas[data-view]').forEach((c) => createFractal(c, { animate: 'none', ...V[c.dataset.view] }));
+    </script>
+  </body>
+</html>
