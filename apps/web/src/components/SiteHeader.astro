@@ -1,0 +1,89 @@
+---
+import Logo from './Logo.astro';
+import ThemeSwitch from './ThemeSwitch.astro';
+import { t } from '../i18n/t.ts';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/learn', label: t('nav.learn') },
+  { href: '/sandbox', label: t('nav.sandbox') },
+  { href: '/pro', label: t('nav.pro') },
+  { href: '/support', label: t('nav.support') },
+];
+const current = (href: string) => (path === href || path.startsWith(`${href}/`) ? 'page' : undefined);
+---
+
+<header class="site-header" transition:persist="site-header">
+  <a class="brand" href="/" aria-label={t('nav.home')}>
+    <Logo />
+  </a>
+  <nav aria-label={t('nav.main')} id="site-nav">
+    <ul class="nav">
+      {links.map((l) => (
+        <li>
+          <a href={l.href} aria-current={current(l.href)} data-astro-prefetch>
+            {l.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <ThemeSwitch />
+  <button
+    class="icon-btn menu-btn"
+    type="button"
+    aria-expanded="false"
+    aria-controls="site-nav"
+    aria-label={t('nav.openMenu')}
+    data-open={t('nav.openMenu')}
+    data-close={t('nav.closeMenu')}
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"></path>
+    </svg>
+  </button>
+</header>
+
+<style>
+  .brand :global(.logo) {
+    font-size: 1.375rem;
+  }
+  @media (max-width: 760px) {
+    .site-header {
+      flex-wrap: wrap;
+    }
+    .site-header:has(.menu-btn[aria-expanded='true']) nav {
+      display: block;
+      order: 10;
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .site-header:has(.menu-btn[aria-expanded='true']) {
+      border-radius: var(--radius-figure);
+    }
+    .site-header:has(.menu-btn[aria-expanded='true']) .nav {
+      display: grid;
+      padding-bottom: var(--space-2);
+    }
+  }
+</style>
+
+<script>
+  function wire() {
+    const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
+    if (!btn) return;
+    const set = (open: boolean) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', (open ? btn.dataset['close'] : btn.dataset['open']) ?? '');
+    };
+    btn.onclick = () => set(btn.getAttribute('aria-expanded') !== 'true');
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+        set(false);
+        btn.focus();
+      }
+    });
+    document.addEventListener('astro:after-swap', () => set(false));
+  }
+  wire();
+</script>

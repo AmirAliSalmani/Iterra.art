@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/t.ts';
+---
+
+<Base title={t('notFound.title')}>
+  <section class="page not-found">
+    <svg class="spiral" viewBox="0 0 64 64" aria-hidden="true">
+      <circle
+        cx="32"
+        cy="32"
+        r="26"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-dasharray="2 6"
+      ></circle>
+      <circle cx="32" cy="32" r="3" fill="var(--gold)"></circle>
+    </svg>
+    <h1>{t('notFound.title')}</h1>
+    <p class="lede">{t('notFound.body')}</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">
+        {t('notFound.home')}
+      </a>
+      <a class="btn btn-quiet" href="/sandbox">
+        {t('notFound.sandbox')}
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .spiral {
+    width: 4rem;
+    height: 4rem;
+    color: var(--accent);
+    margin-bottom: var(--space-5);
+  }
+</style>

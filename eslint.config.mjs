@@ -18,6 +18,7 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       '.superpowers/**',
+      'docs/design/mockups/**',
       'packages/engine-wasm/pkg/**',
       'packages/engine-wasm/target/**',
     ],

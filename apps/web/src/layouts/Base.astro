@@ -1,0 +1,93 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import SkipLink from '../components/SkipLink.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { t } from '../i18n/t.ts';
+import { zoomTransition } from '../lib/transitions.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Main pages (Home, Learn, Sandbox, Pro) zoom into each other; others fade. */
+  transition?: 'zoom' | 'fade';
+  footer?: boolean;
+}
+const { title, description = t('site.description'), transition = 'fade', footer = true } = Astro.props;
+const fullTitle = title ? `${title} | ${t('site.name')}` : `${t('site.name')}: ${t('site.tagline')}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#1a1520" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/inter-opsz.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fraunces-opsz.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:site_name" content="Iterra" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Runs before first paint: theme and motion level, so nothing flashes.
+      (() => {
+        const d = document.documentElement;
+        const apply = () => {
+          let s = null;
+          let m = null;
+          try {
+            s = localStorage.getItem('iterra.theme');
+            m = localStorage.getItem('iterra.motion');
+          } catch {
+            // Storage disabled: fall back to defaults.
+          }
+          // Dark is the default (owner decision 2026-12-09); light is one click away.
+          d.classList.toggle('dark', s ? s === 'dark' : true);
+          d.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'none'
+            : m === 'none' || m === 'calm' || m === 'full'
+              ? m
+              : matchMedia('(pointer: coarse)').matches || innerWidth < 768
+                ? 'calm'
+                : 'full';
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script>
+    <ClientRouter fallback="none" />
+  </head>
+  <body>
+    <SkipLink />
+    <SiteHeader />
+    <main id="main" tabindex="-1" transition:animate={transition === 'zoom' ? zoomTransition : 'fade'}>
+      <slot />
+    </main>
+    {footer && <SiteFooter />}
+    <script>
+      // The skip link targets <main>; move focus there so keyboard users land in the content.
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element | null)?.closest?.('a.skip');
+        if (!a) return;
+        e.preventDefault();
+        document.getElementById('main')?.focus();
+      });
+      // Honour the visitor's "Still" choice as well as the device setting.
+      document.addEventListener('astro:before-preparation', (e) => {
+        if (document.documentElement.dataset['motion'] === 'none') {
+          (e as Event & { direction?: string }).direction = 'none';
+        }
+      });
+    </script>
+  </body>
+</html>

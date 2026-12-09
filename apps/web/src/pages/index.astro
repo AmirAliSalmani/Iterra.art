@@ -1,13 +1,19 @@
 ---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/t.ts';
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Iterra — Zoom into infinity</title>
-  </head>
-  <body>
-    <h1>Iterra</h1>
-  </body>
-</html>
+<Base transition="zoom">
+  <section class="page">
+    <h1>{t('site.tagline')}</h1>
+    <p class="lede">{t('site.description')}</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/sandbox">
+        Start exploring
+      </a>
+      <a class="btn btn-quiet" href="/learn">
+        {t('nav.learn')}
+      </a>
+    </div>
+  </section>
+</Base>

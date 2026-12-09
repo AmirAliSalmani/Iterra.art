@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/t.ts';
+---
+
+<Base title={t('soon.support.title')} transition="zoom">
+  <section class="page">
+    <h1>{t('soon.support.title')}</h1>
+    <p class="lede">{t('soon.support.body')}</p>
+  </section>
+</Base>

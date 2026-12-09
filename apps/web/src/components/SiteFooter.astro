@@ -1,0 +1,68 @@
+---
+import Logo from './Logo.astro';
+import MotionSwitch from './MotionSwitch.astro';
+import { t } from '../i18n/t.ts';
+---
+
+<footer class="site-footer">
+  <div class="about">
+    <a class="brand" href="/" aria-label={t('nav.home')}>
+      <Logo />
+    </a>
+    <p>{t('footer.about')}</p>
+    <MotionSwitch />
+  </div>
+  <div>
+    <h2>{t('footer.explore')}</h2>
+    <ul>
+      <li>
+        <a href="/sandbox">{t('nav.sandbox')}</a>
+      </li>
+      <li>
+        <a href="/learn">{t('footer.lessons')}</a>
+      </li>
+      <li>
+        <a href="/glossary">{t('footer.glossary')}</a>
+      </li>
+    </ul>
+  </div>
+  <div>
+    <h2>{t('footer.supportIterra')}</h2>
+    <ul>
+      <li>
+        <a href="/pro">{t('nav.pro')}</a>
+      </li>
+      <li>
+        <a href="/support">{t('footer.donate')}</a>
+      </li>
+      <li>
+        <a href="/pay-with-crypto">{t('footer.payWithCrypto')}</a>
+      </li>
+    </ul>
+  </div>
+  <div>
+    <h2>{t('footer.aboutHeading')}</h2>
+    <ul>
+      <li>
+        <a href="/about">{t('footer.aboutLink')}</a>
+      </li>
+      <li>
+        <a href="/privacy">{t('footer.privacy')}</a>
+      </li>
+      <li>
+        <a href="/terms">{t('footer.terms')}</a>
+      </li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  .about {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+  .about p {
+    max-width: 34ch;
+  }
+</style>

@@ -1,0 +1,60 @@
+{
+  "site": {
+    "name": "Iterra",
+    "tagline": "Zoom into infinity",
+    "description": "Learn fractals by playing with them. Live Mandelbrot, Julia and classic fractals drawn on your own device, with three-layer lessons for every level."
+  },
+  "a11y": { "skip": "Skip to content" },
+  "nav": {
+    "main": "Main",
+    "learn": "Learn",
+    "sandbox": "Sandbox",
+    "pro": "Pro",
+    "support": "Support",
+    "home": "Iterra home",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "theme": {
+    "toDark": "Switch to dark theme",
+    "toLight": "Switch to light theme"
+  },
+  "motion": {
+    "label": "Motion",
+    "none": "Still",
+    "calm": "Calm",
+    "full": "Full",
+    "hint": "How much the fractals move. Still shows pictures only."
+  },
+  "footer": {
+    "about": "Every image on this site is drawn live on your device. No render servers, no tracking cookies.",
+    "explore": "Explore",
+    "supportIterra": "Support Iterra",
+    "aboutHeading": "About",
+    "lessons": "Lessons",
+    "glossary": "Glossary",
+    "donate": "Donate",
+    "payWithCrypto": "How to pay with crypto",
+    "aboutLink": "About",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "settings": "Settings"
+  },
+  "notFound": {
+    "title": "This page zoomed out of existence",
+    "body": "We looked everywhere, even inside the tiny copies. The page you asked for isn’t here.",
+    "home": "Back to the start",
+    "sandbox": "Open the sandbox"
+  },
+  "soon": {
+    "learn": { "title": "Lessons", "body": "Three-layer lessons for every v1 fractal are being written now." },
+    "sandbox": { "title": "Sandbox", "body": "The live sandbox is being built on the new rendering engine." },
+    "pro": {
+      "title": "Iterra Pro",
+      "body": "Everything educational stays free forever. Pro arrives with large exports and zoom videos."
+    },
+    "support": { "title": "Support Iterra", "body": "Donations open with the payments release." }
+  },
+  "test": { "greeting": "Hello {name}, you have {n} dives." }
+}

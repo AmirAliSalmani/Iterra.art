@@ -1,0 +1,51 @@
+---
+import { t } from '../i18n/t.ts';
+---
+
+<button
+  class="icon-btn theme-switch"
+  type="button"
+  aria-label={t('theme.toDark')}
+  data-to-dark={t('theme.toDark')}
+  data-to-light={t('theme.toLight')}
+>
+  <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path>
+  </svg>
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path>
+  </svg>
+</button>
+
+<style>
+  .sun {
+    display: none;
+  }
+  :global(html.dark) .sun {
+    display: block;
+  }
+  :global(html.dark) .moon {
+    display: none;
+  }
+</style>
+
+<script>
+  import { applyTheme, currentTheme } from '../islands/settings/theme.ts';
+
+  function wire() {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('.theme-switch')) {
+      const label = () => {
+        const dark = document.documentElement.classList.contains('dark');
+        btn.setAttribute('aria-label', (dark ? btn.dataset['toLight'] : btn.dataset['toDark']) ?? '');
+      };
+      label();
+      btn.onclick = () => {
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+        label();
+      };
+    }
+  }
+  wire();
+  document.addEventListener('astro:page-load', wire);
+</script>
