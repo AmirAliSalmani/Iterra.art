@@ -1,0 +1,26 @@
+---
+/**
+ * Test-only page (injected when ITERRA_DEV_PAGES=1; never in production builds).
+ * An interactive FractalCanvas and a background one, for canvas-interaction.spec.ts.
+ */
+import { defaultSpec } from '@iterra/shared';
+import FractalCanvas from '../islands/canvas/FractalCanvas.svelte';
+const spec = defaultSpec('escape');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Canvas check</title>
+  </head>
+  <body style="margin:0;background:#111">
+    <div id="live" style="width:640px;height:400px">
+      <FractalCanvas client:load spec={spec} />
+    </div>
+    <div id="bg" style="width:320px;height:200px">
+      <FractalCanvas client:load spec={spec} background />
+    </div>
+  </body>
+</html>
