@@ -620,6 +620,7 @@
           iter: 320,
           aa: 4,
           animate: 'drift',
+          material: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, brightness: 0, contrast: 1.05, saturation: 1.1, glaze: true },
         });
         const out = document.getElementById('cval');
         const fmt = (x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(3);
@@ -677,7 +678,7 @@
         addEventListener('keydown', (e) => e.key === 'Escape' && !menu.hidden && setMenu(false));
 
         // ---------- Deeper: scroll is the zoom ----------
-        const SURFACE = { height: 0.7, gloss: 36, metal: 0.75, elevation: 1.1, brightness: 0, contrast: 1.05, saturation: 1.05 };
+        const SURFACE = { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, brightness: 0, contrast: 1.05, saturation: 1.1, glaze: true };
         const deep = createFractal(document.getElementById('deeper-c'), { mode: 'mandelbrot', center: [-0.6, 0], zoom: 1, iter: 600, animate: 'none', live: true, crisp: 0.5, aa: 2, material: SURFACE });
         const DK = [
           { c: [-0.62, 0], z: 0.9 },

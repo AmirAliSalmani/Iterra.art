@@ -22,7 +22,12 @@ vec3 pal(float t, bool dark){
   vec3 c = u_custom == 1 ? u_pal[1] : vec3(.33,.13,.55);
   vec3 d = u_custom == 1 ? u_pal[2] : vec3(.89,.67,.24);
   vec3 e = u_custom == 1 ? u_pal[3] : (dark ? vec3(.98,.95,.88) : vec3(.99,.97,.92));
-  t = fract(t + u_shift);
+  // One pass from the page colour into the structure, then the ramp swings
+  // back and forth between the deep and bright stops. Deep basins keep their
+  // colour instead of wrapping round to the page and reading as black holes.
+  t += u_shift;
+  if (t > 1.) t = .25 + .75 * abs(mod((t - 1.) / .75, 2.) - 1.);
+  else if (t < 0.) t = fract(t);
   if (t < .25) return mix(a,b,smoothstep(0.,.25,t));
   if (t < .5) return mix(b,c,smoothstep(.25,.5,t));
   if (t < .75) return mix(c,d,smoothstep(.5,.75,t));
@@ -60,23 +65,30 @@ vec3 shade(vec2 px){
     float tr = sqrt(trap / max(n, 1.));
     float ti = smoothstep(0., 1.05, tr);
     vec3 deep = pal(.26 + .22 * ti, dark);
-    vec3 body = mix(deep * .32, deep * .9, ti);
+    vec3 body = mix(deep * .45, deep * 1.05, ti);
     float gx = dFdx(tr), gy = dFdy(tr);
-    vec3 Nn = normalize(vec3(-gx, -gy, 1.5 * u_scale));
-    vec3 Ln = normalize(vec3(cos(u_light), sin(u_light), .9));
+    vec3 Nn = normalize(vec3(-gx, -gy, 1.2 * u_scale));
+    vec3 Ln = normalize(vec3(cos(u_light), sin(u_light), u_mat > 0. ? u_elev : .9));
     float lit = .62 + .5 * max(dot(Nn, Ln), 0.);
-    return body * lit;
+    vec3 inner = body * lit;
+    // a surface finish polishes the body too, so it reads as the same glassy
+    // material as the outside rather than a matte hole cut into it
+    if (u_mat > 0.) inner += pow(max(dot(Nn, normalize(Ln + vec3(0., 0., 1.))), 0.), u_gloss * .6) * .35 * mix(vec3(1.,.96,.9), deep * 2., .35);
+    return inner;
   }
   float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
   // log ramp, then mirror back down instead of saturating on the last stop:
   // deep in, the boundary keeps full contrast rather than washing out pale.
   float t = log(1. + max(s, 0.)) * .34 * (u_spread > 0. ? u_spread : 1.) + .02;
-  if (u_crisp > 0.) t = t <= 1. ? t : 1. - abs(mod(t - 1., 2.) - 1.);
   float de0 = .5 * sqrt(m2) * log(m2) / max(length(dz), 1e-30);
   // A touchable surface is coloured by how close it is to the set, not by the
   // step count: the filaments themselves take the last stop and the space
   // around them a smooth halo, so structures read as solid objects.
-  if (u_mat > 0.) t = .26 + .74 * (1. - clamp(log2(1. + de0 / (u_scale * 1.5)) / (9. * (u_spread > 0. ? u_spread : 1.)), 0., 1.));
+  // Glaze: the whole field is one continuous glossy body, coloured by the
+  // escape potential so open water takes the palette's middle, never the page.
+  bool glaze = u_mat > 1.5;
+  if (glaze) t = .24 + log(1. + max(s, 0.)) * .29 * (u_spread > 0. ? u_spread : 1.);
+  else if (u_mat > 0.) t = .26 + .74 * (1. - clamp(log2(1. + de0 / (u_scale * 1.5)) / (9. * (u_spread > 0. ? u_spread : 1.)), 0., 1.));
   vec3 col = pal(t, dark);
   if (u_mat > 0.) {
     // Treat the escape potential as a height field and light it like a real
@@ -87,15 +99,21 @@ vec3 shade(vec2 px){
     // so arms and spirals read as rounded forms with a highlight along them
     float dpx = de0 / u_scale;
     float slope = .3 + 2.4 * smoothstep(0., 4., dpx) * (1. - smoothstep(4., 40., dpx));
+    if (glaze) slope = 1.1;
     vec3 N = normalize(vec3(normalize(zz) * slope, u_height));
     vec3 L = normalize(vec3(cos(u_light), sin(u_light), u_elev));
     vec3 H = normalize(L + vec3(0., 0., 1.));
     float diff = max(dot(N, L), 0.);
     float spec = pow(max(dot(N, H), 0.), u_gloss) * (u_gloss + 8.) / 40.;
     // the far halo is a matte backdrop; highlights belong to the structures
-    spec *= mix(.3, 1., 1. - smoothstep(10., 90., dpx));
+    if (!glaze) spec *= mix(.3, 1., 1. - smoothstep(10., 90., dpx));
     vec3 base = col;
-    col = base * (.28 + .95 * diff * (1. - .45 * u_metal));
+    if (glaze) {
+      // shade toward the palette's own deep colour, the way a glossy coloured
+      // surface does, instead of darkening it grey (gold would turn olive)
+      vec3 shadow = pal(.42, dark) * .45;
+      col = mix(shadow, base * 1.05, smoothstep(0., 1., .2 + .9 * diff));
+    } else col = base * (.28 + .95 * diff * (1. - .45 * u_metal));
     col += spec * mix(vec3(1.,.97,.92) * .55, base * 1.7, u_metal);
     // crevices between filaments catch less light (a cheap ambient occlusion)
     col *= mix(1. - .35 * u_crisp, 1., smoothstep(0., 1.2, de0 / u_scale));
@@ -109,6 +127,8 @@ vec3 shade(vec2 px){
     col *= mix(1., .25 + 1.05 * lam * lam, u_relief);
     col += u_relief * .25 * pow(lam, 24.) * vec3(1.,.95,.85);
   }
+  // a glazed body still floats on the page: only the outermost band melts away
+  if (glaze) return mix(bg, col, smoothstep(0., 7. * (1. - u_glow * .8), s));
   if (u_mat > 0.) return col;
   // crisp rim: the distance estimate draws a fine dark line one pixel wide
   // along every filament, so edges read sharp at any zoom instead of soft.
@@ -271,7 +291,7 @@ void main(){
       gl.uniform1f(U.u_crisp, st.crisp || 0);
       gl.uniform1i(U.u_aa, st.aa || 2);
       const m = st.material;
-      gl.uniform1f(U.u_mat, m ? 1 : 0);
+      gl.uniform1f(U.u_mat, m ? (m.glaze ? 2 : 1) : 0);
       if (m) {
         gl.uniform1f(U.u_height, m.height ?? 0.7);
         gl.uniform1f(U.u_gloss, m.gloss ?? 30);

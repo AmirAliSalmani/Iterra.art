@@ -318,6 +318,7 @@
         <h2>Surface <button class="link-btn" type="button" id="surface-reset">Reset</button></h2>
         <div class="chips" id="materials" role="radiogroup" aria-label="Material">
           <button type="button" role="radio" data-mat="soft">Soft glow</button>
+          <button type="button" role="radio" data-mat="glaze">Glaze</button>
           <button type="button" role="radio" data-mat="satin">Satin</button>
           <button type="button" role="radio" data-mat="metal">Metal</button>
           <button type="button" role="radio" data-mat="pearl">Pearl</button>
@@ -400,12 +401,13 @@
         // ---------- The specimen ----------
         const HOME = { mode: 'mandelbrot', variant: 'mandelbrot', center: [-0.55, 0], zoom: 1, c: [-0.123, 0.745] };
         const MATERIALS = {
+          glaze: { height: 0.8, gloss: 30, metal: 0.25, elevation: 1.0, glaze: true },
           satin: { height: 0.9, gloss: 14, metal: 0.25, elevation: 1.0 },
           metal: { height: 0.7, gloss: 36, metal: 0.75, elevation: 1.1 },
           pearl: { height: 1.05, gloss: 70, metal: 0.35, elevation: 1.3 },
         };
         const PICTURE = { brightness: 0, contrast: 1.05, saturation: 1.05 };
-        const S = { ...HOME, iter: 600, relief: 0.85, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0.5, aa: 4, spread: 1, mat: 'metal', material: { ...MATERIALS.metal, ...PICTURE } };
+        const S = { ...HOME, iter: 600, relief: 0.85, light: 0.8, palette: 'jewel', shift: 0, power: 2, auto: true, crisp: 0.5, aa: 4, spread: 1, mat: 'glaze', material: { ...MATERIALS.glaze, ...PICTURE } };
         const main = createFractal($('main'), { ...S, animate: 'none', live: true });
         const autoIter = () => Math.round(Math.min(4000, 600 + 380 * Math.log10(Math.max(1, S.zoom))));
         function apply(patch = {}) {
@@ -443,7 +445,7 @@
             b.setAttribute('aria-label', `${p.name}${p.got ? ', found' : ''}`);
             b.addEventListener('click', () => flyTo(p.v));
             placesEl.append(b);
-            createFractal(b.querySelector('canvas'), { animate: 'none', iter: 1200, relief: 0.6, crisp: 0.5, material: { ...MATERIALS.metal, ...PICTURE }, ...p.v });
+            createFractal(b.querySelector('canvas'), { animate: 'none', iter: 1200, relief: 0.6, crisp: 0.5, material: { ...MATERIALS.glaze, ...PICTURE }, ...p.v });
           }
         }
         renderPlaces();
@@ -773,7 +775,7 @@
         }
         $('materials').addEventListener('click', (e) => { const b = e.target.closest('[data-mat]'); if (b) setMaterial(b.dataset.mat); });
         $('aa').addEventListener('click', (e) => { const b = e.target.closest('[data-aa]'); if (b) { S.aa = +b.dataset.aa; syncControls(); apply(); } });
-        $('surface-reset').addEventListener('click', () => setMaterial('metal'));
+        $('surface-reset').addEventListener('click', () => setMaterial('glaze'));
         $('picture-reset').addEventListener('click', () => { Object.assign(S.material, PICTURE); S.crisp = 0.5; S.spread = 1; syncControls(); apply(); });
         syncControls();
         $('auto').addEventListener('change', (e) => { S.auto = e.target.checked; $('iter').disabled = S.auto; apply(); });
