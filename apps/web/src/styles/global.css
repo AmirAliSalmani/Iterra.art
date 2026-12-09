@@ -258,8 +258,8 @@
     *,
     *::before,
     *::after {
-      transition-duration: 0.01ms !important;
-      animation-duration: 0.01ms !important;
+      transition: none !important;
+      animation: none !important;
       scroll-behavior: auto !important;
     }
   }
@@ -269,8 +269,8 @@
 html[data-motion='none'] *,
 html[data-motion='none'] *::before,
 html[data-motion='none'] *::after {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
+  transition: none !important;
+  animation: none !important;
 }
 #main:focus {
   outline: none;
