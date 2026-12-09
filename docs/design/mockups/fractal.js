@@ -35,7 +35,7 @@ vec3 shade(vec2 px){
   vec2 z = u_mode == 1 ? q : vec2(0.);
   vec2 c = u_mode == 1 ? u_c : q;
   vec2 dz = u_mode == 1 ? vec2(1.,0.) : vec2(0.);
-  float n = 0.; float m2 = 0.;
+  float n = 0.; float m2 = 0.; float trap = 0.;
   for (int i = 0; i < 4000; i++) {
     if (i >= u_iter) break;
     if (u_var == 1) z = abs(z); else if (u_var == 2) z.y = -z.y;
@@ -45,12 +45,28 @@ vec3 shade(vec2 px){
     dz = float(u_pow) * cm(zq, dz) + (u_mode == 1 ? vec2(0.) : vec2(1.,0.));
     z = cm(zq, z) + c;
     m2 = dot(z,z);
+    trap += sqrt(m2);
     if (m2 > u_bail) break;
     n += 1.;
   }
   bool dark = u_dark == 1;
   vec3 bg = dark ? vec3(.09,.075,.12) : vec3(.933,.914,.878);
-  if (n >= float(u_iter)) return u_inside.x >= 0. ? u_inside : (dark ? vec3(.06,.05,.09) : vec3(.16,.09,.26));
+  if (n >= float(u_iter)) {
+    if (u_inside.x >= 0.) return u_inside;
+    // The inside is a body, not a hole: shade it from the orbit's average
+    // radius. Inside the set that average settles smoothly (no creases), so
+    // the fill gets soft rounded form, lit like the outside and drawn from the
+    // palette's deep stops, settling into shadow toward the core.
+    float tr = sqrt(trap / max(n, 1.));
+    float ti = smoothstep(0., 1.05, tr);
+    vec3 deep = pal(.26 + .22 * ti, dark);
+    vec3 body = mix(deep * .32, deep * .9, ti);
+    float gx = dFdx(tr), gy = dFdy(tr);
+    vec3 Nn = normalize(vec3(-gx, -gy, 1.5 * u_scale));
+    vec3 Ln = normalize(vec3(cos(u_light), sin(u_light), .9));
+    float lit = .62 + .5 * max(dot(Nn, Ln), 0.);
+    return body * lit;
+  }
   float s = n + 1. - log(log2(m2) * .5) / log(float(u_pow));
   // log ramp, then mirror back down instead of saturating on the last stop:
   // deep in, the boundary keeps full contrast rather than washing out pale.
